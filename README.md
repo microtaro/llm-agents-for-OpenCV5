@@ -18,13 +18,13 @@ The full walkthrough plays here automatically.　[Download the English video (MP
 
 | Time | What to watch |
 |---|---|
-| 0:04 | The request appears in the chat. The flow takes shape on the right. |
+| 0:04 | Compare the request with the eight original images, then follow the plan and the flow the agent built. |
 | 0:19 | Follow the branches for angles and the annotated image in the flowchart. |
 | 0:40 | See what goes into the custom Python function and where the three angles come from. |
 | 0:58 | Change the threshold from 130 to 80 and 170. Open the agent’s recorded trials. |
 | 1:31 | Review all eight images in Gallery and export the flow, including the custom function. |
 
-Claude Opus 5.5 built this flow. The video opens with the result, then shows screenshots captured as the agent worked in English. At 0:19 we reopen the same run in a newer English interface. The navigation changed between builds. We shortened waits and added captions and click indicators. There is no audio.
+Claude Opus 5.5 built this flow. The video shows the saved run in the English app. The shot at 0:10 was captured while the agent was building the flow, so the navigation in that shot looks different. We shortened waits and added captions and click indicators. There is no audio.
 
 **Recommended model**　Astra 6.3. For alternatives, choose Claude Opus or higher. Choose `xhigh` reasoning effort or higher when available.
 
@@ -43,7 +43,16 @@ The app runs on Windows and Linux desktops in English and Japanese. Try the thre
 
 “Measure the angle” leaves several choices open. Which edge matters? Which direction is positive? What order should the values follow? We asked for the **long edge, clockwise from horizontal, in the range −90° inclusive to 90° exclusive**. You can add constraints in chat after importing the images.
 
-![The original request for eight images, with the inputs along the bottom](docs/images/run-request.jpg)
+![The measurement request in chat on the left and the eight original images in Gallery on the right](docs/images/run-request.jpg)
+
+Compare the last two images in the top row. Image 3 has no plates. Image 4 has three, including two dim ones. A useful threshold must leave image 3 empty and keep all three plates in image 4.
+
+<details>
+<summary>See the plan the agent made from this request</summary>
+
+![The plan lists the measurement goal and conditions, then the plate count, angles in order and annotated image](docs/images/run-plan.jpg)
+
+</details>
 
 The Guide handles imports and other library tasks. Once you open a dataset, talk to its Steward. To refer to a particular region, use **Mark boxes** in chat. Say what a box means, for example, “Ignore this hole” or “Keep these digits.” This helps distinguish a region to exclude from a feature the flow should preserve.
 

@@ -28,7 +28,7 @@
 <div><video id="movie" controls muted playsinline preload="metadata" width="1440" height="1008" poster="images/flow.en.jpg" src="flow.en.mp4" aria-label="From a request to a flow"></video></div>
 <aside class="chapters"><h2>The request, in brief</h2>
 <blockquote>Find the white plates in eight images, including the dim ones. Return the count, rotated boxes and long-edge angles in each image, from left to right. Ignore holes and small printed text.</blockquote>
-<div role="group" aria-label="Select a scene"><button type="button" data-time="0"><span>0:00</span>Request and original session</button>
+<div role="group" aria-label="Select a scene"><button type="button" data-time="0"><span>0:00</span>Images, request and plan</button>
 <button type="button" data-time="18.8"><span>0:19</span>Trace an output</button>
 <button type="button" data-time="39.5"><span>0:40</span>Measure angles in Python</button>
 <button type="button" data-time="57.6"><span>0:58</span>Change the threshold</button>
@@ -38,7 +38,7 @@
 <a class="download" href="flow.en.mp4" download>Save video　↓　MP4 · 1:47</a>
 <p class="recommended"><strong>Recommended model</strong>　Astra 6.3. For alternatives, choose Claude Opus or higher. Use <code>xhigh</code> reasoning effort or higher if available.</p></aside>
 </div>
-<p class="fine">Claude Opus 5.5 built this flow. The video opens with the result, then shows screenshots captured as the agent worked in English. At 0:19 we reopen the same run in a newer English interface. The navigation changed between builds. We shortened waits and added captions and click indicators. There is no audio.</p>
+<p class="fine">Claude Opus 5.5 built this flow. The video shows the saved run in the English app. The shot at 0:10 was captured while the agent was building the flow, so the navigation in that shot looks different. We shortened waits and added captions and click indicators. There is no audio.</p>
 <div class="next"><a href="#start">Run the app ↓</a><a href="#cases">Japanese case studies ↓</a><a href="https://github.com/microtaro/llm-agents-for-OpenCV5">GitHub ↗</a></div></section>
 <div class="wrap guide">
 <aside class="contents" aria-label="Contents"><b>Contents</b><a href="#film">From a request to a flow</a>
@@ -58,7 +58,14 @@
 
 <h3>1. Define the measurement</h3>
 <p>“Measure the angle” leaves several choices open. Which edge matters? Which direction is positive? What order should the values follow? We asked for the <strong>long edge, clockwise from horizontal, in the range −90° inclusive to 90° exclusive</strong>. You can add constraints in chat after importing the images.</p>
-<p><a class="shot" href="images/run-request.jpg"><img src="images/run-request.jpg" alt="The original request for eight images, with the inputs along the bottom" loading="lazy" width="1440" height="900"></a></p>
+<p><a class="shot" href="images/run-request.jpg"><img src="images/run-request.jpg" alt="The measurement request in chat on the left and the eight original images in Gallery on the right" loading="lazy" width="1440" height="900"></a></p>
+<p>Compare the last two images in the top row. Image 3 has no plates. Image 4 has three, including two dim ones. A useful threshold must leave image 3 empty and keep all three plates in image 4.</p>
+<details>
+<summary>See the plan the agent made from this request</summary>
+
+<p><a class="shot" href="images/run-plan.jpg"><img src="images/run-plan.jpg" alt="The plan lists the measurement goal and conditions, then the plate count, angles in order and annotated image" loading="lazy" width="1440" height="900"></a></p>
+
+</details>
 <p>The Guide handles imports and other library tasks. Once you open a dataset, talk to its Steward. To refer to a particular region, use <strong>Mark boxes</strong> in chat. Say what a box means, for example, “Ignore this hole” or “Keep these digits.” This helps distinguish a region to exclude from a feature the flow should preserve.</p>
 <h3>2. Build an executable flow</h3>
 <p>Here the agent looked up operations, ran them on the images and saved the functions and arguments in the flow. Open <strong>All functions</strong> to see that the original image feeds both the grayscale conversion and the drawing step. The drawing step needs the original colors.</p>

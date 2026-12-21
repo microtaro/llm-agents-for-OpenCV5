@@ -28,7 +28,7 @@
 <div><video id="movie" controls muted playsinline preload="metadata" width="1440" height="1008" poster="images/flow.ja.jpg" src="flow.ja.mp4" aria-label="依頼からフローまで"></video></div>
 <aside class="chapters"><h2>依頼の要約</h2>
 <blockquote>暗いものも含め、白いプレートを8枚の画像から探してください。画像ごとに個数、回転した枠、長辺の角度を、左から順に出してください。穴と小さな印字は無視してください。</blockquote>
-<div role="group" aria-label="場面を選択"><button type="button" data-time="0"><span>0:00</span>依頼から計画とフローへ</button>
+<div role="group" aria-label="場面を選択"><button type="button" data-time="0"><span>0:00</span>元画像と依頼からフローへ</button>
 <button type="button" data-time="18.8"><span>0:19</span>出力から工程をたどる</button>
 <button type="button" data-time="39.5"><span>0:40</span>独自関数で角度を測る</button>
 <button type="button" data-time="57.6"><span>0:58</span>しきい値を変える</button>
@@ -58,7 +58,14 @@
 
 <h3>1. 測り方も言葉にする</h3>
 <p>「傾きを測って」だけでは、どの辺を使うか、角度の正負、複数あるときの順序が決まりません。今回の依頼では、<strong>長辺を基準に、水平から時計回りを正とし、−90度以上90度未満で返す</strong>と指定しました。画像を渡したあとで追加の条件をチャットに書くこともできます。</p>
-<p><a class="shot" href="images/run-request.ja.jpg"><img src="images/run-request.ja.jpg" alt="左は8枚の画像に対する依頼、右は目標や適用条件をまとめた計画書" loading="lazy" width="1440" height="900"></a></p>
+<p><a class="shot" href="images/run-request.ja.jpg"><img src="images/run-request.ja.jpg" alt="左はプレートの測定を依頼したチャット、右はギャラリーで開いた元画像8枚" loading="lazy" width="1440" height="900"></a></p>
+<p>右上の2枚を見比べてください。3枚目はプレートがなく、4枚目には明るさの違うプレートが3個あります。3枚目で何も囲まず、4枚目では暗い2個も拾えるかが、しきい値を決めるときの確認点です。</p>
+<details>
+<summary>この依頼から AI が作った計画書を見る</summary>
+
+<p><a class="shot" href="images/run-plan.ja.jpg"><img src="images/run-plan.ja.jpg" alt="計画書の目標、適用条件、画像ごとの個数、左から順に並べた角度、枠を描いた確認画像" loading="lazy" width="1440" height="900"></a></p>
+
+</details>
 <p>新しい画像を取り込むときの窓口が「受付」です。画像を開いたあとは「担当」と話します。右にある画像の一部を指して説明したいときは、チャットの「枠で指定」で対象を囲みます。「この穴は除外」「この数字は残す」のように、何を示す枠かも一緒に伝えると、処理の条件を区別できます。</p>
 <h3>2. AI が実行できる処理を組む</h3>
 <p>この例では、AI は関数の情報を調べ、画像を実際に処理し、使った関数と引数をフローに残しました。「全関数」で「全工程を表示」にすると、入力画像が濃淡変換と描画の両方につながっています。描画には元の色を残したいからです。</p>
