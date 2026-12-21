@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="site.css">
 <script defer src="site.js"></script>
 <link rel="stylesheet" href="player.css">
-<script type="module" src="player.js"></script>
+<script defer src="player.js"></script>
 </head>
 <body id="top">
 <a class="skip" href="#main">本文へ</a>
@@ -21,23 +21,24 @@
 </div></header>
 <main id="main">
 <section class="wrap lead" id="film">
-<div class="kicker">開発プレビュー　 /　Windows · Linux</div>
+<div class="kicker">Windows・Linux 向け　/　開発中のため、画面や操作は今後変わります。</div>
 <h1>OpenCV の処理を言葉で組み立てる</h1>
 <p class="lede">画像と依頼文から、AI が OpenCV のフローを組みます。プレートの傾きを測る例で、値の調整から Python 出力までを追います。</p>
 <div class="watch-grid">
-<div><video id="movie" controls playsinline preload="metadata" width="1440" height="1008" poster="images/flow.ja.jpg" src="flow.ja.mp4" aria-label="依頼からフローまで"></video></div>
+<div><video id="movie" controls muted playsinline preload="metadata" width="1440" height="1008" poster="images/flow.ja.jpg" src="flow.ja.mp4" aria-label="依頼からフローまで"></video></div>
 <aside class="chapters"><h2>依頼の要約</h2>
 <blockquote>暗いものも含め、白いプレートを8枚の画像から探してください。画像ごとに個数、回転した枠、長辺の角度を、左から順に出してください。穴と小さな印字は無視してください。</blockquote>
-<div role="group" aria-label="場面を選択"><button type="button" data-time="0"><span>0:00</span>依頼と生成時の画面</button>
+<div role="group" aria-label="場面を選択"><button type="button" data-time="0"><span>0:00</span>依頼から計画とフローへ</button>
 <button type="button" data-time="18.8"><span>0:19</span>出力から工程をたどる</button>
 <button type="button" data-time="39.5"><span>0:40</span>独自関数で角度を測る</button>
 <button type="button" data-time="57.6"><span>0:58</span>しきい値を変える</button>
 <button type="button" data-time="81.7"><span>1:22</span>AI の比較記録を見る</button>
 <button type="button" data-time="91.2"><span>1:31</span>全画像の確認と書き出し</button>
 </div>
-<a class="download" href="flow.ja.mp4" download>動画を保存　↓　MP4 · 1:47</a></aside>
+<a class="download" href="flow.ja.mp4" download>動画を保存　↓　MP4 · 1:47</a>
+<p class="recommended"><strong>推奨モデル</strong>　Astra 6.3。ほかのモデルなら Claude Opus クラス以上が目安です。推論の強さは、選べる場合は <code>xhigh</code> 以上をお勧めします。</p></aside>
 </div>
-<p class="fine">依頼は英語で行いました。冒頭で完成例を示したあと、生成時に保存した開発画面を順に表示します。約19秒からは、同じ実行記録を現行版で開いて操作した映像です。上部のメニューはその間に変わりました。待ち時間を短縮し、字幕とクリック位置の印を加えています。音声はありません。</p>
+<p class="fine">この作例でフローを組んだのは Claude Opus 5.5 です。英語で実行した記録を複製し、依頼文・回答・工程の説明を日本語に訳して、アプリの日本語画面を収録しました。入力画像、処理、設定値、測定結果は英語版と同じです。待ち時間を短縮し、字幕とクリック位置の印を加えています。音声はありません。</p>
 <div class="next"><a href="#start">アプリを起動する ↓</a><a href="#cases">日本語の事例集を開く ↓</a><a href="https://github.com/microtaro/llm-agents-for-OpenCV5">GitHub ↗</a></div></section>
 <div class="wrap guide">
 <aside class="contents" aria-label="目次"><b>目次</b><a href="#film">依頼からフローまで</a>
@@ -57,15 +58,15 @@
 
 <h3>1. 測り方も言葉にする</h3>
 <p>「傾きを測って」だけでは、どの辺を使うか、角度の正負、複数あるときの順序が決まりません。今回の依頼では、<strong>長辺を基準に、水平から時計回りを正とし、−90度以上90度未満で返す</strong>と指定しました。画像を渡したあとで追加の条件をチャットに書くこともできます。</p>
-<p><a class="shot" href="images/run-request.jpg"><img src="images/run-request.jpg" alt="左に8枚を対象にした依頼文、下に入力画像、右はまだ処理を作成中" loading="lazy" width="1440" height="900"></a></p>
+<p><a class="shot" href="images/run-request.ja.jpg"><img src="images/run-request.ja.jpg" alt="左は8枚の画像に対する依頼、右は目標や適用条件をまとめた計画書" loading="lazy" width="1440" height="900"></a></p>
 <p>新しい画像を取り込むときの窓口が「受付」です。画像を開いたあとは「担当」と話します。右にある画像の一部を指して説明したいときは、チャットの「枠で指定」で対象を囲みます。「この穴は除外」「この数字は残す」のように、何を示す枠かも一緒に伝えると、処理の条件を区別できます。</p>
 <h3>2. AI が実行できる処理を組む</h3>
-<p>この例では、AI は関数の情報を調べ、画像を実際に処理し、使った関数と引数をフローに残しました。「全関数」で見ると、入力画像が濃淡変換と描画の両方につながっています。描画には元の色を残したいからです。</p>
-<p><a class="shot" href="images/run-creating.jpg"><img src="images/run-creating.jpg" alt="生成中の実画面。元画像から濃淡変換、二値化、輪郭抽出、独自関数へつながる" loading="lazy" width="1440" height="900"></a></p>
+<p>この例では、AI は関数の情報を調べ、画像を実際に処理し、使った関数と引数をフローに残しました。「全関数」で「全工程を表示」にすると、入力画像が濃淡変換と描画の両方につながっています。描画には元の色を残したいからです。</p>
+<p><a class="shot" href="images/run-creating.ja.jpg"><img src="images/run-creating.ja.jpg" alt="全関数の実画面。元画像から濃淡変換、二値化、輪郭抽出、独自関数へつながる" loading="lazy" width="1440" height="900"></a></p>
 <p>フローは処理の手順です。各画像で同じ手順を実行します。AI は手順の作成や修正に関わります。例えば値を固定して8枚を再実行するときの画素計算は、OpenCV とフローに含まれる Python の処理が行います。</p>
 <h3>3. 必要な出力から処理をたどる</h3>
 <p>画面上部の「フロー」を開きます。「フローチャート」では、角度、個数、枠を描いた画像、回転枠の4つの出力から選べます。数値の角度だけでは、対象が合っているか分かりません。ここでは枠を描いた画像を選び、どのプレートの角度なのかを確認します。</p>
-<p><a class="shot" href="images/run-goal.jpg"><img src="images/run-goal.jpg" alt="フローチャートで枠を描いた画像を選択。右に元画像と結果が並ぶ" loading="lazy" width="1440" height="900"></a></p>
+<p><a class="shot" href="images/run-goal.ja.jpg"><img src="images/run-goal.ja.jpg" alt="フローチャートで枠を描いた画像を選択。右に元画像と結果が並ぶ" loading="lazy" width="1440" height="900"></a></p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -103,13 +104,13 @@
 </thead>
 <tbody>
 <tr>
-<td class="paired"><a class="shot" href="images/run-mask.jpg"><img src="images/run-mask.jpg" alt="元画像から白い3領域を抽出" loading="lazy" width="1440" height="900"></a></td>
-<td class="paired"><a class="shot" href="images/run-edge.jpg"><img src="images/run-edge.jpg" alt="白い領域に対応する外周を水色で表示" loading="lazy" width="1440" height="900"></a></td>
+<td class="paired"><a class="shot" href="images/run-mask.ja.jpg"><img src="images/run-mask.ja.jpg" alt="元画像から白い3領域を抽出" loading="lazy" width="1440" height="900"></a></td>
+<td class="paired"><a class="shot" href="images/run-edge.ja.jpg"><img src="images/run-edge.ja.jpg" alt="白い領域に対応する外周を水色で表示" loading="lazy" width="1440" height="900"></a></td>
 </tr>
 </tbody>
 </table></div>
 <p><strong>工程03</strong> の <code>steps/plates.py:run</code> はこの依頼のために AI が追加した独自関数です。元画像と輪郭を受け取ります。面積が 1,500 未満の輪郭を除外し、OpenCV の <code>minAreaRect</code> で回転枠を求め、長辺の向きを計算します。中心の x 座標で並べてから、枠、角度、個数、描画画像を返します。</p>
-<p><a class="shot" href="images/run-custom.jpg"><img src="images/run-custom.jpg" alt="この工程の関数を開き、元画像と輪郭が Custom Python の plates に入ることを確認" loading="lazy" width="1440" height="900"></a></p>
+<p><a class="shot" href="images/run-custom.ja.jpg"><img src="images/run-custom.ja.jpg" alt="この工程の関数を開き、元画像と輪郭が独自 Python 関数の plates に入ることを確認" loading="lazy" width="1440" height="900"></a></p>
 <p>4枚目の角度は、左から <strong>64.00°、12.99°、−51.01°</strong> でした。縦横がほぼ同じ部品では長辺の選び方が不安定になります。その場合は、切り欠きや印字の方向など、何を向きの基準にするかを決め直す必要があります。</p>
 </section>
 <section id="experiment"><h2>しきい値の実験</h2>
@@ -124,8 +125,8 @@
 </thead>
 <tbody>
 <tr>
-<td class="paired"><a class="shot" href="images/run-low.jpg"><img src="images/run-low.jpg" alt="80で右の背景まで白くなる" loading="lazy" width="1440" height="900"></a></td>
-<td class="paired"><a class="shot" href="images/run-high.jpg"><img src="images/run-high.jpg" alt="170で左と中央のプレートが消える" loading="lazy" width="1440" height="900"></a></td>
+<td class="paired"><a class="shot" href="images/run-low.ja.jpg"><img src="images/run-low.ja.jpg" alt="80で右の背景まで白くなる" loading="lazy" width="1440" height="900"></a></td>
+<td class="paired"><a class="shot" href="images/run-high.ja.jpg"><img src="images/run-high.ja.jpg" alt="170で左と中央のプレートが消える" loading="lazy" width="1440" height="900"></a></td>
 </tr>
 <tr>
 <td class="paired">右端の背景が白くなり、余分な枠ができます。</td>
@@ -134,7 +135,7 @@
 </tbody>
 </table></div>
 <p>「報告」の「パラメーター」には、AI が比較した候補と、その差を確認する場所が残っています。4枚目の画像で、左から順に枠は <strong>4個、3個、1個</strong> です。</p>
-<p><a class="shot" href="images/run-whole.jpg"><img src="images/run-whole.jpg" alt="アプリのパラメーター調査。80、130、170の出力を同じ画像で比較" loading="lazy" width="1440" height="900"></a></p>
+<p><a class="shot" href="images/run-whole.ja.jpg"><img src="images/run-whole.ja.jpg" alt="アプリのパラメーター調査。80、130、170の出力を同じ画像で比較" loading="lazy" width="1440" height="900"></a></p>
 <p>試した値は 80、100、115、130、150、170、185 です。100、115、130、150 の4候補は8枚すべてで最終出力が一致しました。AI はこの内側の 130 を採用しました。候補の間をすべて測ったわけではなく、別の照明でも使える範囲はまだ分かりません。</p>
 <ul>
 <li><strong>関数に入力できる範囲</strong> は引数の制約です。範囲内でも対象を見失うことがあります。</li>
@@ -145,7 +146,7 @@
 <section id="report"><h2>報告とギャラリー</h2>
 <p class="extra"><a href="report.ja.html#trials">8枚の測定値と検証条件を詳しく見る →</a></p>
 <p>「計画」は何を得たいか、「フロー」はどう計算したか、「報告」は何をどこまで確認できたかを示します。「ギャラリー」では、同じ出力を画像ごとに並べて見られます。今回はプレートがない3枚目に誤って枠を付けていないか、暗い4枚目で見落としていないかを見ます。</p>
-<p><a class="shot" href="images/run-gallery.jpg"><img src="images/run-gallery.jpg" alt="ギャラリーで8枚の回転枠を確認。3枚目にはプレートがない" loading="lazy" width="1440" height="900"></a></p>
+<p><a class="shot" href="images/run-gallery.ja.jpg"><img src="images/run-gallery.ja.jpg" alt="ギャラリーで8枚の回転枠を確認。3枚目にはプレートがない" loading="lazy" width="1440" height="900"></a></p>
 <p>8枚で計12個でした。動画の準備時に合成時の角度と照合すると、12個の最大差は 0.04 度でした。これは作成に使った画像での確認です。実機の精度を知るには、別の撮影条件で撮った画像と独立した基準値が必要です。</p>
 <p>「実行できた」と「品質を確かめた」は別に記録されます。下の同梱作例は実行済みで、品質は未評価です。結果に疑問があれば、該当する画像や工程を選んで担当に尋ねてください。</p>
 <p><a class="shot" href="images/report.ja.jpg"><img src="images/report.ja.jpg" alt="金属部品の報告画面。実行件数と品質の確認状況" loading="lazy" width="1440" height="900"></a></p>
@@ -181,6 +182,7 @@ cd llm-agents-for-OpenCV5
 <p><a class="shot" href="images/library.ja.jpg"><img src="images/library.ja.jpg" alt="日本語のライブラリ。金属部品、出荷ラベル、ナットの3作例" loading="lazy" width="1440" height="900"></a></p>
 <h3>3. AI に新しく依頼する</h3>
 <p><a href="https://developers.openai.com/codex/cli/">Codex CLI</a> または <a href="https://code.claude.com/docs/en/quickstart">Claude Code</a> のどちらかを同じパソコンに入れます。新しいターミナルで <code>codex</code> または <code>claude</code> を起動し、ログインして使えることを確かめます。アプリの設定で利用するモデルを選びます。契約や設定に応じて利用枠を消費します。</p>
+<p>フローを新しく作るときは <strong>Astra 6.3</strong>（<code>gpt-6.3-astra</code>）を推奨します。ほかのモデルを使う場合は <strong>Claude Opus クラス以上</strong>を目安にしてください。推論の強さを選べる場合は、できれば <strong><code>xhigh</code> 以上</strong>をお勧めします。</p>
 <ol>
 <li>ライブラリで「画像を取り込む」を開きます。ファイルを選ぶか、画像の入ったフォルダーを指定します。フォルダーにはサブフォルダーの画像も含まれるため、取り込む範囲を確認します。</li>
 <li>担当に、欲しい出力、残すもの、除外するものを伝えます。例えば「ラベルの文字は輪郭だけにして、バーの部分だけを1つの枠で囲んで。下の数字は枠に入れないで」と頼めます。</li>
@@ -190,7 +192,7 @@ cd llm-agents-for-OpenCV5
 </section>
 <section id="examples"><h2>同梱作例</h2>
 <details class="more"><summary>3つの作例をアプリでたどる動画　<span>1:00</span></summary>
-<video controls playsinline preload="metadata" width="1440" height="1008" poster="images/center.ja.jpg" src="demo.ja.mp4" aria-label="作例の操作"></video>
+<video controls muted playsinline preload="metadata" width="1440" height="1008" poster="images/center.ja.jpg" src="demo.ja.mp4" aria-label="作例の操作"></video>
 <a href="demo.ja.mp4" download>↓　動画を保存　MP4</a></details>
 <p>ここからは、動画の白いプレートとは別の3つの課題です。入力画像、計画、保存フローは各作例名から開けます。合計8枚です。画像の見え方や倍率が変わると、同じ数値が通用しないことがあります。</p>
 <h3>金属部品の輪郭と穴間距離</h3>

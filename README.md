@@ -1,29 +1,20 @@
 **English**　｜　[日本語の説明と操作動画](README.ja.md)
 
-<p align="center"><img src="docs/media/cv5.png" width="84" height="84" alt="CV5"></p>
+<p align="center"><img src="docs/media/cv5.png" width="64" height="64" alt="CV5"></p>
 
 <h1 align="center">LLM Agents for OpenCV 5</h1>
 
-**Give the agent an image and ask it to measure the distance between two holes.** It builds an OpenCV flow. You can see where a hole disappears, change the threshold, and check what that change does to another image. Export the flow as Python and run it on the next batch without asking the agent again.
+**“Find the white plates and give me their angles from left to right.”** Give the agent images and a request. It builds an OpenCV flow. Inspect each stage, try different values and export the flow as Python for the next batch.
 
-[Video](#video) · [How the flow is built](#how-the-flow-is-built) · [Threshold experiment](#threshold-experiment) · [Install and run](#install-and-run) · [Bundled examples](#bundled-examples) · [Japanese case studies](#japanese-case-studies) · [Python export](#python-export)
-
-| Measure a part | Extract text edges | Find missing nuts |
-|:---:|:---:|:---:|
-| [![A yellow line joins the round holes and ignores the slot](docs/images/hero-part.jpg)](samples/link-plate/README.md) | [![One blue box around the bars, orange outlines around the characters](docs/images/hero-label.jpg)](samples/shipping-label/README.md) | [![Two empty pockets in the third column](docs/images/hero-tray.jpg)](samples/nut-tray/README.md) |
-| Distance and angle | Letter contours and bar location | Count, row and column |
-
-**Development preview** for Windows and Linux desktops. The interface supports English and Japanese. You can explore the three examples without configuring an AI service. To ask for a new flow, use Codex CLI or Claude Code on the same computer. The images shown here are synthetic.
+**Development preview.** The layout and controls may change as development continues. Your version may look different from the recordings.
 
 ## Video
 
+![The full 1 min 47 s walkthrough in English, from a chat request to a flow, custom Python, threshold comparisons and export](docs/flow.en.gif)
+
+The full walkthrough plays here automatically.　[Download the English video (MP4, 1 min 47 s)](docs/flow.en.mp4?raw=true) · [日本語版を見る](README.ja.md#操作動画)
+
 > Find the white plates in eight images, including the dim ones. Return the count, rotated boxes and long-edge angles in each image, from left to right. Ignore holes and small printed text.
-
-How far can an agent get with this request? We supplied the images and instructions, with no existing flow. Select the image to see the steps from chat to Python export.
-
-[![The actual chat on the left and a comparison of outlines and rotated boxes on the right](docs/images/run-boxes.jpg)](docs/flow.en.mp4?raw=true)
-
-[**Watch with English captions (1 min 47 s, MP4)**](docs/flow.en.mp4?raw=true)　·　[日本語字幕](docs/flow.ja.mp4?raw=true)
 
 | Time | What to watch |
 |---|---|
@@ -33,7 +24,18 @@ How far can an agent get with this request? We supplied the images and instructi
 | 0:58 | Change the threshold from 130 to 80 and 170. Open the agent’s recorded trials. |
 | 1:31 | Review all eight images in Gallery and export the flow, including the custom function. |
 
-The video opens with the result. Screenshots from the original English session show the flow being built. From about 19 seconds, the recording follows the same saved run in the current app. The top navigation changed between those builds. We shortened waits and added captions and click indicators. There is no audio.
+Claude Opus 5.5 built this flow. The video opens with the result, then shows screenshots captured as the agent worked in English. At 0:19 we reopen the same run in a newer English interface. The navigation changed between builds. We shortened waits and added captions and click indicators. There is no audio.
+
+**Recommended model**　Astra 6.3. For alternatives, choose Claude Opus or higher. Choose `xhigh` reasoning effort or higher when available.
+
+[Video](#video) · [How the flow is built](#how-the-flow-is-built) · [Threshold experiment](#threshold-experiment) · [Install and run](#install-and-run) · [Bundled examples](#bundled-examples) · [Japanese case studies](#japanese-case-studies) · [Python export](#python-export)
+
+The app runs on Windows and Linux desktops in English and Japanese. Try the three bundled examples without setting up AI. New requests require Codex CLI or Claude Code on the same computer. The images are synthetic.
+
+| Measure a part | Extract text edges | Find missing nuts |
+|:---:|:---:|:---:|
+| [![A yellow line joins the round holes and ignores the slot](docs/images/hero-part.jpg)](samples/link-plate/README.md) | [![One blue box around the bars, orange outlines around the characters](docs/images/hero-label.jpg)](samples/shipping-label/README.md) | [![Two empty pockets in the third column](docs/images/hero-tray.jpg)](samples/nut-tray/README.md) |
+| Distance and angle | Letter contours and bar location | Count, row and column |
 
 ## How the flow is built
 
@@ -76,6 +78,8 @@ Open **Flow → Flowchart**. This run has four outputs. You can select angles, a
 **Stage 03** calls `steps/plates.py:run`, a Python function the agent added for this task. It takes the image and contours, drops contours with an area below 1,500, and calls OpenCV’s `minAreaRect`. It measures the longest side of each rotated rectangle, sorts by the horizontal coordinate of its center, and returns the boxes, angles, count and annotated image.
 
 ![Stage functions shows how the original image and contours feed the custom Python function](docs/images/run-custom.jpg)
+
+![Compare the input outlines on the left with the fitted boxes on the right](docs/images/run-boxes.jpg)
 
 The angles in the fourth image are **64.00°, 12.99° and −51.01°** from left to right. On a nearly square part the longest side can change after a small variation. If orientation matters for such a part, consider defining it by a notch or a printed mark.
 
@@ -138,6 +142,8 @@ In Library, choose **Open flow** on the link plate dataset. Explore the plan, th
 
 Install either [Codex CLI](https://developers.openai.com/codex/cli/) or [Claude Code](https://code.claude.com/docs/en/quickstart) on the same computer. Open a new terminal and run `codex` or `claude` to sign in and confirm the CLI works. Choose an available model in the app settings. The provider’s usage limits and charges depend on your account and configuration.
 
+For new flows, we recommend **Astra 6.3** (`gpt-6.3-astra`). If you use another model, aim for **Claude Opus or higher**. Choose **`xhigh` reasoning effort or higher** when available.
+
 1. Choose **Import images** in Library. Select files or a folder. Check the selection because the folder import includes subfolders.
 2. Tell the Steward what to return, keep and exclude. For example, “Trace the letters on the label. Draw one box around the bars. Keep the digits below them outside the box.”
 3. Review the targets and outputs in Plan. If the agent asks for clarification, point to the distinguishing feature in an image. Check how many images will be processed.
@@ -147,7 +153,7 @@ Install either [Codex CLI](https://developers.openai.com/codex/cli/) or [Claude 
 
 These three tasks use eight other images. They are separate from the white plates in the first video. Each link leads to the inputs, plan and saved flow. Expect to recheck settings when lighting or scale changes.
 
-[**Watch all three examples in the app (about one minute, English captions, MP4)**](docs/demo.en.mp4?raw=true)
+[**Download the video of the three bundled examples (English, about 1 min, MP4)**](docs/demo.en.mp4?raw=true)
 
 ![Excerpts from the English interface showing stages, threshold trials and measurements](docs/demo.en.gif)
 

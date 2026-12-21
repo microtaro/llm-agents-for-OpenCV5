@@ -22,9 +22,10 @@
 <article class="report wrap"><a class="return" href="ja.html#report">← フローの説明へ戻る</a>
 <h1>報告と検証条件</h1>
 <p class="lede">動画の実験で確認できたことと、同梱作例を使う前に知っておきたい条件をまとめました。すべて合成画像で確認しています。</p>
+<p class="fine">開発中のため、画面や操作は今後変わります。この作例では、英語の実行記録にある依頼文や説明を日本語に訳し、日本語画面で表示しています。</p>
 <section><h2 id="trials">しきい値130を選んだ理由</h2>
 <p>AI が試した7候補は 80、100、115、130、150、170、185 です。4枚目の画像で、80では背景にも枠が付いて4個、130では3個、170では暗い2枚を見失って1個になりました。</p>
-<a class="shot" href="images/run-compare.jpg"><img src="images/run-compare.jpg" width="1440" height="900" alt="AIの調査結果を同じ2か所で比較する画面"></a>
+<a class="shot" href="images/run-compare.ja.jpg"><img src="images/run-compare.ja.jpg" width="1440" height="900" alt="AIの調査結果を同じ2か所で比較する画面"></a>
 <p>100、115、130、150 では8枚とも最終出力が一致しました。AI はその内側の 130 を選びました。候補の間の値や別の照明条件は未評価です。</p>
 <details class="logic"><summary>OpenCV と独自関数の分担を詳しく見る</summary>
 <div class="pair">

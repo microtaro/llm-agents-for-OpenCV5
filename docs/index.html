@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="site.css">
 <script defer src="site.js"></script>
 <link rel="stylesheet" href="player.css">
-<script type="module" src="player.js"></script>
+<script defer src="player.js"></script>
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
@@ -21,11 +21,11 @@
 </div></header>
 <main id="main">
 <section class="wrap lead" id="film">
-<div class="kicker">Development preview　 /　Windows · Linux</div>
+<div class="kicker">Windows · Linux　/　Development preview · Screens and controls may change.</div>
 <h1>Build an OpenCV flow from a request</h1>
 <p class="lede">Give the agent images and a task. Follow a plate measurement from the first OpenCV calls through threshold trials and Python export.</p>
 <div class="watch-grid">
-<div><video id="movie" controls playsinline preload="metadata" width="1440" height="1008" poster="images/flow.en.jpg" src="flow.en.mp4" aria-label="From a request to a flow"></video></div>
+<div><video id="movie" controls muted playsinline preload="metadata" width="1440" height="1008" poster="images/flow.en.jpg" src="flow.en.mp4" aria-label="From a request to a flow"></video></div>
 <aside class="chapters"><h2>The request, in brief</h2>
 <blockquote>Find the white plates in eight images, including the dim ones. Return the count, rotated boxes and long-edge angles in each image, from left to right. Ignore holes and small printed text.</blockquote>
 <div role="group" aria-label="Select a scene"><button type="button" data-time="0"><span>0:00</span>Request and original session</button>
@@ -35,9 +35,10 @@
 <button type="button" data-time="81.7"><span>1:22</span>Inspect the trials</button>
 <button type="button" data-time="91.2"><span>1:31</span>Review and export</button>
 </div>
-<a class="download" href="flow.en.mp4" download>Save video　↓　MP4 · 1:47</a></aside>
+<a class="download" href="flow.en.mp4" download>Save video　↓　MP4 · 1:47</a>
+<p class="recommended"><strong>Recommended model</strong>　Astra 6.3. For alternatives, choose Claude Opus or higher. Use <code>xhigh</code> reasoning effort or higher if available.</p></aside>
 </div>
-<p class="fine">The video opens with the result. Screenshots from the original English session show the flow being built. From about 19 seconds, the recording follows the same saved run in the current app. The top navigation changed between those builds. We shortened waits and added captions and click indicators. There is no audio.</p>
+<p class="fine">Claude Opus 5.5 built this flow. The video opens with the result, then shows screenshots captured as the agent worked in English. At 0:19 we reopen the same run in a newer English interface. The navigation changed between builds. We shortened waits and added captions and click indicators. There is no audio.</p>
 <div class="next"><a href="#start">Run the app ↓</a><a href="#cases">Japanese case studies ↓</a><a href="https://github.com/microtaro/llm-agents-for-OpenCV5">GitHub ↗</a></div></section>
 <div class="wrap guide">
 <aside class="contents" aria-label="Contents"><b>Contents</b><a href="#film">From a request to a flow</a>
@@ -181,6 +182,7 @@ cd llm-agents-for-OpenCV5
 <p><a class="shot" href="images/library.en.jpg"><img src="images/library.en.jpg" alt="Library shows the three datasets for plate measurement, labels and nuts" loading="lazy" width="1440" height="900"></a></p>
 <h3>3. Ask for a new flow</h3>
 <p>Install either <a href="https://developers.openai.com/codex/cli/">Codex CLI</a> or <a href="https://code.claude.com/docs/en/quickstart">Claude Code</a> on the same computer. Open a new terminal and run <code>codex</code> or <code>claude</code> to sign in and confirm the CLI works. Choose an available model in the app settings. The provider’s usage limits and charges depend on your account and configuration.</p>
+<p>For new flows, we recommend <strong>Astra 6.3</strong> (<code>gpt-6.3-astra</code>). If you use another model, aim for <strong>Claude Opus or higher</strong>. Choose <strong><code>xhigh</code> reasoning effort or higher</strong> when available.</p>
 <ol>
 <li>Choose <strong>Import images</strong> in Library. Select files or a folder. Check the selection because the folder import includes subfolders.</li>
 <li>Tell the Steward what to return, keep and exclude. For example, “Trace the letters on the label. Draw one box around the bars. Keep the digits below them outside the box.”</li>
@@ -190,7 +192,7 @@ cd llm-agents-for-OpenCV5
 </section>
 <section id="examples"><h2>Bundled examples</h2>
 <details class="more"><summary>Watch all three examples in the app　<span>1:00</span></summary>
-<video controls playsinline preload="metadata" width="1440" height="1008" poster="images/center.en.jpg" src="demo.en.mp4" aria-label="Bundled examples"></video>
+<video controls muted playsinline preload="metadata" width="1440" height="1008" poster="images/center.en.jpg" src="demo.en.mp4" aria-label="Bundled examples"></video>
 <a href="demo.en.mp4" download>↓　Save video　MP4</a></details>
 <p>These three tasks use eight other images. They are separate from the white plates in the first video. Each link leads to the inputs, plan and saved flow. Expect to recheck settings when lighting or scale changes.</p>
 <h3>Measure the link plate</h3>

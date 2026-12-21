@@ -49,6 +49,8 @@ Thumbs.db
 !/docs/site.css
 !/docs/flow.en.mp4
 !/docs/flow.ja.mp4
+!/docs/flow.en.gif
+!/docs/flow.ja.gif
 !/docs/media/
 /docs/media/*
 !/docs/media/cv5.png

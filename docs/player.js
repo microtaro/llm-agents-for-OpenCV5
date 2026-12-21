@@ -126,13 +126,22 @@ function attach(video) {
     e.preventDefault();
     seek(video.currentTime + (e.key === "ArrowLeft" ? -5 : 5));
   });
+  // Only start a film when the reader opens it. A blocked attempt leaves Play available.
+  const startPreview = () => {
+    if (started || !video.paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    video.muted = true;
+    video.play().catch(update);
+  };
   const disclosure = video.closest("details");
   if (disclosure)
     disclosure.addEventListener("toggle", () => {
       if (!disclosure.open) video.pause();
-      else if (!video.readyState) video.load();
+      else startPreview();
     });
-  if (video.id === "movie") document.getElementById("watch")?.addEventListener("click", play);
+  if (video.id === "movie") {
+    document.getElementById("watch")?.addEventListener("click", play);
+    if (["", "#top", "#main", "#film"].includes(location.hash)) startPreview();
+  }
   update();
 }
 document.querySelectorAll("video").forEach(attach);
