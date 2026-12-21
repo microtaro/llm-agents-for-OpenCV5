@@ -43,6 +43,8 @@ Thumbs.db
 !/docs/.nojekyll
 !/docs/index.html
 !/docs/ja.html
+!/docs/guide.html
+!/docs/guide.ja.html
 !/docs/report.html
 !/docs/report.ja.html
 !/docs/site.js

@@ -228,7 +228,7 @@ video {
   text-wrap: pretty;
 }
 .chapters button,
-.download {
+.clip-links {
   font-size: 16px;
   display: flex;
   align-items: center;
@@ -251,7 +251,6 @@ video {
   background: var(--cell);
   color: #005b4e;
 }
-.download,
 .fine {
   color: var(--sub);
   font-size: 14px;
@@ -281,6 +280,132 @@ video {
 .more a {
   color: var(--teal);
   font-weight: 650;
+}
+.install-link,
+.get-started a {
+  background: var(--teal);
+  color: white;
+  padding: 8px 17px;
+  border-radius: 6px;
+  white-space: nowrap;
+  font-weight: 680;
+}
+.install-link:hover {
+  background: #005b4e;
+  color: white;
+}
+.guide-head {
+  padding-block: 6px 28px;
+}
+.guide-head h1 {
+  margin-top: 14px;
+}
+.clip-links {
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--teal);
+}
+.download {
+  color: var(--sub);
+}
+.clip-note {
+  margin: 14px 0 0;
+  color: var(--sub);
+  font-size: 14px;
+}
+.clip-note summary {
+  width: fit-content;
+}
+.clip-note p {
+  max-width: 880px;
+  margin-top: 8px;
+}
+.trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3%;
+}
+.trio a:hover {
+  text-decoration: none;
+}
+.trio :is(h2, h3) {
+  font-size: clamp(18px, 1.7vw, 22px);
+  margin-top: 14px;
+}
+.trio span,
+.trio svg {
+  color: var(--teal);
+}
+.trio a:hover :is(h2, h3) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+.features {
+  background: #eff8f6;
+  padding-block: 38px;
+}
+.features svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.features p,
+.samples p,
+.get-started p {
+  margin-top: 9px;
+  color: var(--sub);
+}
+.samples {
+  padding-block: 44px;
+}
+.samples h2,
+.get-started h2 {
+  font-size: clamp(26px, 2.4vw, 34px);
+}
+.samples .trio,
+.samples .next {
+  margin-top: 24px;
+}
+.samples img {
+  width: 100%;
+  border-radius: 8px;
+}
+.get-started {
+  background: var(--dark);
+  color: white;
+}
+.get-started .wrap {
+  padding-block: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5%;
+}
+.get-started p {
+  color: #d5e6e9;
+}
+.get-started .recommended {
+  border-color: #32515a;
+  margin-top: 16px;
+}
+.get-started strong,
+.get-started code {
+  color: var(--mint);
+  background: none;
+}
+.get-started a {
+  background: var(--mint);
+  color: var(--dark);
+  padding: 13px 22px;
+}
+.get-started a:hover {
+  background: white;
 }
 .guide {
   display: grid;
@@ -546,8 +671,7 @@ footer {
   .watch-grid {
     gap: 3%;
   }
-  .chapters button,
-  .download {
+  .chapters button {
     font-size: 15px;
     gap: 14px;
     min-height: 46px;
@@ -603,6 +727,29 @@ footer {
   }
 }
 @media (max-width: 820px) {
+  .get-started .wrap {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .features .trio {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .features a {
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    column-gap: 16px;
+  }
+  .features svg {
+    grid-row: span 2;
+  }
+  .features h2 {
+    margin: 0;
+  }
+  .features p {
+    margin-top: 5px;
+  }
   .record-pair {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -635,6 +782,24 @@ footer {
   }
 }
 @media (max-width: 600px) {
+  .features,
+  .samples,
+  .get-started .wrap {
+    padding-block: 28px;
+  }
+  .samples .trio {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .samples h3 {
+    margin-top: 8px;
+  }
+  .clip-links {
+    padding-inline: 0;
+  }
+  .install-link {
+    padding: 5px 9px;
+  }
   .wrap {
     width: 91%;
   }
@@ -669,7 +834,7 @@ footer {
     display: block;
   }
   .chapters button,
-  .download {
+  .clip-links {
     min-height: 48px;
   }
   .watch-grid {
@@ -700,14 +865,14 @@ footer {
     gap: 14px;
   }
 }
-@media (max-width: 490px) {
-  nav {
-    display: grid;
-    grid-template-columns: auto auto auto;
-    padding-block: 3px 7px;
-  }
-}
 @media (max-width: 380px) {
+  nav {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .install-link {
+    padding: 5px 6px;
+  }
   .brand {
     white-space: normal;
     max-width: 49%;
@@ -737,7 +902,7 @@ footer {
       );
   }
   .chapters button,
-  .download {
+  .clip-links {
     min-height: 48px;
   }
   .chapters blockquote {

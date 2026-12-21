@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User guide · LLM Agents for OpenCV 5</title>
+<meta name="description" content="Install LLM Agents for OpenCV 5, import images, inspect the flow, try thresholds, export custom Python functions and explore the bundled examples.">
+<link rel="icon" href="media/cv5-icon.png">
+<link rel="alternate" hreflang="ja" href="guide.ja.html">
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+<link rel="stylesheet" href="player.css">
+<script defer src="player.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap top-row">
+<a class="brand" href="index.html"><img src="media/cv5-icon.png" width="46" height="46" alt="">LLM Agents for OpenCV 5</a>
+<nav aria-label="Sections">
+<a href="index.html#film">Video</a>
+<a href="index.html#features">Features</a>
+<a href="index.html#samples">Examples</a>
+<a href="guide.html" aria-current="page">Guide</a>
+<a class="install-link" href="#start">Install</a>
+</nav>
+<div class="languages" aria-label="Language"><span aria-current="page" lang="en">English</span><a class="language" href="guide.ja.html" lang="ja" hreflang="ja">日本語</a></div>
+</div></header>
+<main id="main">
+<div class="wrap guide-head">
+<a class="return" href="index.html">← Back to the overview</a>
+<h1>User guide</h1>
+<p class="lede">Follow a plate measurement across eight images, from the original request to the exported Python code.</p>
+</div>
+<div class="wrap guide">
+<aside class="contents" aria-label="Contents"><b>Contents</b>
+<a href="#flow">How the flow is built</a>
+<a href="#experiment">Threshold experiment</a>
+<a href="#python">Custom Python and export</a>
+<a href="#report">Plan and report</a>
+<a href="#start">Install and run</a>
+<a href="#examples">Bundled examples</a>
+<a href="#cases">Japanese case studies</a>
+<a href="#data">Data handling and limits</a>
+<a href="#help">Troubleshooting</a>
+<a href="#development">Development and feedback</a>
+</aside>
+<article class="manual">
+<section id="flow"><h2>How the flow is built</h2>
+
+<p class="extra"><a href="index.html#film">Watch the demo · 1:47</a></p>
+<h3>1. Define the measurement</h3>
+<p>“Measure the angle” leaves several choices open. Which edge matters? Which direction is positive? What order should the values follow? We asked for the <strong>long edge, clockwise from horizontal, in the range −90° inclusive to 90° exclusive</strong>. You can add constraints in chat after importing the images.</p>
+<p><a class="shot" href="images/run-request.jpg"><img src="images/run-request.jpg" alt="The measurement request in chat on the left and the eight original images in Gallery on the right" loading="lazy" width="1440" height="900"></a></p>
+<p>Compare the last two images in the top row. Image 3 has no plates. Image 4 has three, including two dim ones. A useful threshold must leave image 3 empty and keep all three plates in image 4.</p>
+<p>The Guide handles imports and other library tasks. Once you open a dataset, talk to its Steward. To refer to a particular region, use <strong>Mark boxes</strong> in chat. Say what a box means, for example, “Ignore this hole” or “Keep these digits.” This helps distinguish a region to exclude from a feature the flow should preserve.</p>
+<h3>2. Build an executable flow</h3>
+<p>Here the agent looked up operations, ran them on the images and saved the functions and arguments in the flow. Open <strong>All functions</strong> to see that the original image feeds both the grayscale conversion and the drawing step. The drawing step needs the original colors.</p>
+<p><a class="shot" href="images/run-creating.jpg"><img src="images/run-creating.jpg" alt="The actual session while the agent was working, with grayscale, threshold, contours and the Python function" loading="lazy" width="1440" height="900"></a></p>
+<p>A flow is a sequence of operations with explicit inputs and outputs. The agent helps build or revise it. Once those operations and values are fixed, OpenCV and the Python code in the flow do the pixel calculations for each image.</p>
+<h3>3. Start from the output you need</h3>
+<p>Open <strong>Flow → Flowchart</strong>. This run has four outputs. You can select angles, a count, an annotated image or rotated boxes. A list of angles alone cannot tell you which objects were measured. Choose the annotated image and trace the boxes back to their source.</p>
+<p><a class="shot" href="images/run-goal.jpg"><img src="images/run-goal.jpg" alt="Choosing the annotated image reveals the path and a preview of the result" loading="lazy" width="1440" height="900"></a></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Where to look</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where did this result come from?</td>
+<td>Flowchart</td>
+<td>Select the output and follow the highlighted stages.</td>
+</tr>
+<tr>
+<td>Where did a plate disappear?</td>
+<td>Before &amp; after</td>
+<td>Keep the same image selected and step through the inputs and outputs.</td>
+</tr>
+<tr>
+<td>Which function should I change?</td>
+<td>Stage functions or All functions</td>
+<td>Check the arguments and see which branches supply the inputs.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>4. From contours to rotated boxes</h3>
+<p><strong>Stage 01</strong> converts the image to grayscale with <code>cvtColor</code>. Then <code>threshold</code> turns pixels brighter than 130 white. <strong>Stage 02</strong> uses <code>findContours</code> to trace only the outside of each region. That keeps the holes from being counted as plates.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th class="paired">Stage 01 · Did both dim plates survive?</th>
+<th class="paired">Stage 02 · Do we have three outer contours?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="paired"><a class="shot" href="images/run-mask.jpg"><img src="images/run-mask.jpg" alt="Three white regions after thresholding" loading="lazy" width="1440" height="900"></a></td>
+<td class="paired"><a class="shot" href="images/run-edge.jpg"><img src="images/run-edge.jpg" alt="The three outer contours in cyan" loading="lazy" width="1440" height="900"></a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Stage 03 fits a red box to each of the three contours in image 4. It labels each plate with its number and angle, from left to right.</p>
+<p><a class="shot" href="images/run-boxes.jpg"><img loading="lazy" src="images/run-boxes.jpg" alt="Compare the input contours on the left with the fitted boxes on the right" width="1440" height="900"></a></p>
+<p>The angles in the fourth image are <strong>64.00°, 12.99° and −51.01°</strong> from left to right. On a nearly square part the longest side can change after a small variation. If orientation matters for such a part, consider defining it by a notch or a printed mark.</p>
+</section>
+<section id="experiment"><h2>Threshold experiment</h2>
+
+<p>How much room is there around 130? Open the first stage in <strong>Before &amp; after</strong>, then choose <strong>Try a value → threshold → thresh</strong>. The original result stays on the left. The right side shows the trial.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th class="paired">Lower the threshold to 80</th>
+<th class="paired">Raise it to 170</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="paired"><a class="shot" href="images/run-low.jpg"><img src="images/run-low.jpg" alt="At 80 the right edge of the background turns white" loading="lazy" width="1440" height="900"></a></td>
+<td class="paired"><a class="shot" href="images/run-high.jpg"><img src="images/run-high.jpg" alt="At 170 the left and middle plates disappear" loading="lazy" width="1440" height="900"></a></td>
+</tr>
+<tr>
+<td class="paired">The background adds an extra box.</td>
+<td class="paired">Only the brightest plate survives.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Open <strong>Report → Parameters</strong> to see the candidates the agent tested and where the output changed. In the fourth image, the three settings below give <strong>four, three and one</strong> boxes.</p>
+<p><a class="shot" href="images/run-whole.jpg"><img src="images/run-whole.jpg" alt="The actual parameter evidence screen comparing the outputs at 80, 130 and 170" loading="lazy" width="1440" height="900"></a></p>
+<p>The agent tested 80, 100, 115, 130, 150, 170 and 185. Four settings produced identical final outputs on all eight images. The agent chose 130 inside that group of 100, 115, 130 and 150. Values between those four points and different lighting conditions still need testing.</p>
+<ul>
+<li><strong>Allowed values</strong> describe the function’s input constraints. A valid argument can still cause missed detections.</li>
+<li><strong>Tested values</strong> come from this experiment. Some arguments have no recorded trials.</li>
+<li><strong>Trial values</strong> are your current changes. Choose <strong>Restore all saved values</strong> to undo a trial. With <strong>Compare all</strong>, check the number of images before running the comparison on the rest of the dataset.</li>
+</ul>
+<p class="extra"><a href="report.html#trials">See why the agent chose 130 →</a></p>
+<h3>Check all eight images in Gallery</h3>
+<p>Select the annotated output in Gallery. The empty third image has no boxes. In image 4 all three plates have boxes, including the two dim ones.</p>
+<p><a class="shot" href="images/run-gallery.jpg"><img src="images/run-gallery.jpg" alt="The eight annotated images in Gallery, with an empty third image" loading="lazy" width="1440" height="900"></a></p>
+</section>
+<section id="python"><h2>Custom Python and export</h2>
+<p><strong>Stage 03</strong> calls <code>steps/plates.py:run</code>, a Python function the agent added for this task. It takes the image and contours, drops contours with an area below 1,500, and calls OpenCV’s <code>minAreaRect</code>. It measures the longest side of each rotated rectangle, sorts by the horizontal coordinate of its center, and returns the boxes, angles, count and annotated image.</p>
+<p><a class="shot" href="images/run-custom.jpg"><img src="images/run-custom.jpg" alt="The Stage functions view shows how the original image and contours feed the custom Python function" loading="lazy" width="1440" height="900"></a></p>
+<h3>Python export</h3>
+
+<p>Open the version of the flow you need and select <strong>Export Python</strong>. Extract the ZIP and review the custom functions and any fixed inputs. Use a fresh Python 3.12 or later environment. The README inside the ZIP lists the output names and commands.</p>
+<pre><code class="language-sh">python -m pip install -r requirements.txt
+python pipeline.py input.png -o result
+</code></pre>
+<p>Replace <code>input.png</code> with your file. The command writes <code>results.json</code>, array files and PNG previews where supported. To call the flow from an existing Python program, import its entry point.</p>
+<pre><code class="language-python">from pipeline import run_named
+
+outputs = run_named(&quot;input.png&quot;)
+for name, value in outputs.items():
+    print(name, type(value).__name__)
+</code></pre>
+<p><code>run_named</code> returns the display names used in the export. Call <code>run</code> for the original keys. Use OpenCV’s BGR channel order for color arrays. The exported flow runs without the app or an AI connection.</p>
+<h3>Verify the export against a saved run</h3>
+<p>Save the CSV and files ZIP from the same run as <code>results.zip</code>. Put the original inputs directly in the <code>images</code> directory. Run the following from the extracted Python package.</p>
+<pre><code class="language-sh">python verify.py results.zip images
+</code></pre>
+<p>The plate measurement video reproduced 32 outputs. The three bundled examples reproduced another 31. This checks reproducibility. Assess inspection accuracy separately with reference data and images that were held out of tuning.</p>
+</section>
+<section id="report"><h2>Plan and report</h2>
+<p>The agent aimed for an angle error of about 1°. It processed all eight images and checked the angles by eye. When preparing the video, we compared the saved angles with those used to generate the same eight images. The largest difference across 12 plates was 0.04°.</p>
+<p class="extra"><a href="report.html">View the plan and report side by side →</a></p>
+</section>
+<section id="start"><h2>Install and run</h2>
+<p class="extra"><a href="https://github.com/microtaro/llm-agents-for-OpenCV5">Open the repository on GitHub ↗</a></p>
+<h3>1. Get the app</h3>
+<p>Choose <strong>Code → Download ZIP</strong> in this repository. Extract the complete archive into a dedicated writable folder. Alternatively, use Git.</p>
+<pre><code class="language-sh">git clone https://github.com/microtaro/llm-agents-for-OpenCV5.git
+cd llm-agents-for-OpenCV5
+</code></pre>
+<p>The interface is prebuilt. Connect to the internet for the first launch. The launcher installs uv, Python and the required libraries inside the application folder. Initial setup can take a few minutes.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>Start and stop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows</td>
+<td>Double-click <code>start.cmd</code>. If a shortcut is created, you can use it next time. Close the application window to quit.</td>
+</tr>
+<tr>
+<td>Linux desktop</td>
+<td>Run <code>sh start.sh</code> in that directory. A browser and a small launcher window open. Choose <strong>Quit</strong> in the launcher to stop the app.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>2. Open an example</h3>
+<p>In Library, choose <strong>Open flow</strong> on the link plate dataset. Explore the plan, the connected functions, the inputs and the results without an AI account. Use <strong>Settings → Language</strong> in the upper right to switch languages immediately. Each browser remembers its setting. Existing prompts and saved replies remain in their original language.</p>
+<p><a class="shot" href="images/library.en.jpg"><img src="images/library.en.jpg" alt="Library shows the three datasets for plate measurement, labels and nuts" loading="lazy" width="1440" height="900"></a></p>
+<h3>3. Ask for a new flow</h3>
+<p>Install either <a href="https://developers.openai.com/codex/cli/">Codex CLI</a> or <a href="https://code.claude.com/docs/en/quickstart">Claude Code</a> on the same computer. Open a new terminal and run <code>codex</code> or <code>claude</code> to sign in and confirm the CLI works. Choose an available model in the app settings. The provider’s usage limits and charges depend on your account and configuration.</p>
+<p>For new flows, we recommend <strong>Astra 6.3</strong> (<code>gpt-6.3-astra</code>). If you use another model, aim for <strong>Claude Opus or higher</strong>. Choose <strong><code>xhigh</code> reasoning effort or higher</strong> when available.</p>
+<ol>
+<li>Choose <strong>Import images</strong> in Library. Select files or a folder. Check the selection because the folder import includes subfolders.</li>
+<li>Tell the Steward what to return, keep and exclude. For example, “Trace the letters on the label. Draw one box around the bars. Keep the digits below them outside the box.”</li>
+<li>Review the targets and outputs in Plan. If the agent asks for clarification, point to the distinguishing feature in an image. Check how many images will be processed.</li>
+<li>Open a failure and describe what changed. “The second box includes text. Fix that and preserve the first result” specifies both the problem and the behavior to keep.</li>
+</ol>
+</section>
+<section id="examples"><h2>Bundled examples</h2>
+<details class="more"><summary>Watch all three examples in the app　<span>1:00</span></summary>
+<video controls muted playsinline preload="metadata" width="1440" height="1008" poster="images/center.en.jpg" src="demo.en.mp4" aria-label="Bundled examples"></video>
+<a href="demo.en.mp4" download>↓　Save video　MP4</a></details>
+<p>These three tasks use eight other images. They are separate from the white plates in the first video. Each link leads to the inputs, plan and saved flow. Expect to recheck settings when lighting or scale changes.</p>
+<h3 id="link-plate">Measure the link plate</h3>
+<p>Open the <a href="https://github.com/microtaro/llm-agents-for-OpenCV5/blob/main/samples/link-plate/README.md">two link plate images and flow</a>. Ignore the slot in the center. The round holes are 1,060.36 px apart in the first image and 852.70 px apart in the second. Different scales prevent a direct comparison of physical dimensions.</p>
+<ol>
+<li>Switch between the profile edges and the pitch in <strong>Flowchart</strong> to see which stages they share and where they branch.</li>
+<li>Choose <code>part02.png</code> in <strong>Before &amp; after</strong>. Open <strong>Try a value</strong> in stage 01 and select <code>thresh</code> in the <code>threshold</code> function.</li>
+<li>Change 85 to 125. The left hole connects to the background. The flow needs two enclosed round holes, so the distance is unavailable. Return to 85 and check the shape again.</li>
+</ol>
+<div class="table"><table>
+<thead>
+<tr>
+<th class="paired">From edges to measurements</th>
+<th class="paired">A threshold change on the second image</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="paired"><a class="shot" href="images/chart.en.jpg"><img src="images/chart.en.jpg" alt="Link plate flowchart" loading="lazy" width="1440" height="900"></a></td>
+<td class="paired"><a class="shot" href="images/high.en.jpg"><img src="images/high.en.jpg" alt="85 on the left, 125 on the right. The left hole opens into the background" loading="lazy" width="1440" height="900"></a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="shipping-label">Separate the bars from letter contours</h3>
+<p>The <a href="https://github.com/microtaro/llm-agents-for-OpenCV5/blob/main/samples/shipping-label/README.md">three label images and flow</a> keep orange contours around the characters. Only the group of bars receives a blue box. The first box is horizontal, the second follows the tilt, and the third label has none. Character recognition and barcode decoding are outside this example.</p>
+<p><a class="shot" href="images/bars.en.jpg"><img src="images/bars.en.jpg" alt="The digits below the bars stay outside the blue box" loading="lazy" width="1440" height="900"></a></p>
+<h3 id="nut-tray">Locate missing nuts</h3>
+<p>The <a href="https://github.com/microtaro/llm-agents-for-OpenCV5/blob/main/samples/nut-tray/README.md">three nut tray images and flow</a> use a blue tray with four columns and three rows. Count rows and columns from one at the top left. The first tray has 10 nuts, with empty pockets in rows 1 and 3 of column 3. The second has 12. The third has 11, with row 2, column 1 empty. Detection uses metal reflections, so recheck the result if the finish or lighting changes.</p>
+<p><a class="shot" href="images/missing.en.jpg"><img src="images/missing.en.jpg" alt="The tray with the top and bottom pockets of column three empty" loading="lazy" width="1440" height="900"></a></p>
+</section>
+<section id="cases"><h2>Japanese case studies</h2>
+<p class="extra"><a href="cv-cases.html#app">See the app with callouts in Japanese →</a></p>
+<p><strong>CV Pages</strong> is a separate, illustrated guide organized by practical tasks. Open either title here or save the HTML file to read offline. Each contains its own images and works without the app.</p>
+<ul>
+<li><a href="cv-cases.html">Nine inspection examples in Japanese (about 13 MB)</a> covers sorting by color, missing items, label placement, dimensions and angles. Open the application walkthrough for annotated screenshots of chat, the flowchart and function connections.</li>
+<li><a href="cv-tray-inspection.html">Missing parts and scratches in a tray, in Japanese (about 3.6 MB)</a> explains why the check for an empty pocket comes before the scratch test. It also shows what the flow misses when lighting changes.</li>
+</ul>
+<p>The case studies use synthetic images. Marks on the example photos explain the measurements. Actual screenshots are identified separately. The prompts include example requests. Some menu positions have changed since these screens were captured.</p>
+</section>
+<section id="data"><h2>Data handling and limits</h2>
+
+<ul>
+<li>The application stores images, conversations, flows and run records under <code>flow_app/</code>. Quit the app before copying the database, image files and runs together for a backup.</li>
+<li>AI requests may send instructions, images, code and results to the provider you selected. Start with images you can share.</li>
+<li>Custom functions are executable Python. Check code and references before running a flow or ZIP from another person. Fixed images or other reference material may be included.</li>
+<li>Before deploying a flow, test variations in lighting, scale, background, pose and parts. Decide how your system should handle a missing measurement.</li>
+</ul>
+</section>
+<section id="help"><h2>Troubleshooting</h2>
+
+<div class="table"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The window does not open</td>
+<td>Read the launcher output and <code>flow_app/server.log</code>. The app looks for an available loopback port starting at 3900. See <code>flow_app/server.port</code> for the actual number.</td>
+</tr>
+<tr>
+<td>Examples open, but chat does not reply</td>
+<td>Open the CLI in a terminal as the same user. Check that you can sign in and use the selected model.</td>
+</tr>
+<tr>
+<td>One image works and another fails</td>
+<td>Open <strong>Before &amp; after</strong> on the failure. Find the earliest stage where the target disappears. Restore the saved value and compare both images.</td>
+</tr>
+<tr>
+<td>I need to update</td>
+<td>Back up your data. If you used Git, run <code>git pull --ff-only</code> and launch again with the start script.</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="development"><h2>Development and feedback</h2>
+
+<p>The interface is under <code>flow_app/ui/</code>. Execution and export live in <code>flow_app/opencv_flow/</code>. Chat and data management are under <code>flow_app/agent_app/</code>. To rebuild the interface, run <code>npm ci</code>, <code>npm run type-check</code> and <code>npm run build</code> from the repository root.</p>
+<p>When reporting an issue, include your operating system, interface language, stage, argument, expected result and actual result. If you cannot share the original image or conversation, tell us whether the problem also occurs with a bundled example.</p>
+<p><a href="https://github.com/microtaro/llm-agents-for-OpenCV5/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/microtaro/llm-agents-for-OpenCV5/blob/main/SECURITY.md">Data and code</a> · <a href="https://github.com/microtaro/llm-agents-for-OpenCV5/blob/main/LICENSE">Apache License 2.0</a> · <a href="https://github.com/microtaro/llm-agents-for-OpenCV5/blob/main/NOTICE">Notices</a> · <a href="https://github.com/microtaro/llm-agents-for-OpenCV5/blob/main/README.ja.md">日本語</a></p>
+</section>
+</article></div>
+</main>
+<footer><div class="wrap foot">
+<a href="index.html">LLM Agents for OpenCV 5</a>
+<a href="https://github.com/microtaro/llm-agents-for-OpenCV5/blob/main/LICENSE">Apache License 2.0</a>
+<a href="https://github.com/microtaro/llm-agents-for-OpenCV5">GitHub</a>
+<a href="media/cv5.png" download>CV5 logo ↓</a>
+<div class="languages" aria-label="Language"><span aria-current="page" lang="en">English</span><a class="language" href="guide.ja.html" lang="ja" hreflang="ja">日本語</a></div>
+<a href="#top">Back to top ↑</a>
+</div></footer>
+</body>
+</html>
