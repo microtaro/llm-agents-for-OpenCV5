@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Report and test conditions · LLM Agents for OpenCV 5</title>
-<meta name="description" content="Follow one request through the actual app and inspect the flow, custom Python, threshold trials, exported code and test results.">
+<title>Plan and report · LLM Agents for OpenCV 5</title>
+<meta name="description" content="Compare the agent’s plan and report for measuring plate angles, then see the saved measurements alongside the reference angles for all eight images.">
 <link rel="icon" href="media/cv5-icon.png">
 <link rel="alternate" hreflang="ja" href="report.ja.html">
 <link rel="stylesheet" href="site.css">
@@ -15,14 +15,41 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap top-row">
 <a class="brand" href="index.html#top"><img src="media/cv5-icon.png" width="46" height="46" alt="">LLM Agents for OpenCV 5</a>
-<nav aria-label="Sections"><a href="index.html#film">Video</a><a href="index.html#flow">Flow</a><a href="index.html#start">Install</a><a href="index.html#examples">Examples</a><a href="index.html#cases">Case studies</a><a href="report.html" aria-current="page">Report</a></nav>
+<nav aria-label="Sections"><a href="index.html#film">Video</a><a href="index.html#flow">Flow</a><a href="index.html#start">Install</a><a href="index.html#examples">Examples</a><a href="index.html#cases">Case studies</a><a href="report.html" aria-current="page">Plan &amp; report</a></nav>
 <div class="languages" aria-label="Language"><span aria-current="page" lang="en">English</span><a class="language" href="report.ja.html" lang="ja" hreflang="ja">日本語</a></div>
 </div></header>
 <main id="main">
 <article class="report wrap"><a class="return" href="index.html#report">← Back to the walkthrough</a>
-<h1>Report and test conditions</h1>
-<p class="lede">Here is what we verified in the video and what to check before using the included samples. All images in these tests are synthetic.</p>
+<h1>Plan and report</h1>
+<p class="lede">We asked for the long-edge angles of all plates, including the dim ones, in order from left to right. We specified how to measure the angles but gave no error tolerance.</p>
+<div class="record-pair">
+<figure>
+<figcaption><span class="kicker">Plan</span><h2>Target error of about 1°</h2>
+<p>The agent set this target and prioritized finding the dim plates. It assumed each plate was brighter than the background and separate from its neighbors.</p></figcaption>
+<a class="shot" href="images/run-plan.jpg"><img src="images/run-plan.jpg" alt="Plan showing the request, the angle target set by the agent, assumptions and requested outputs" width="1440" height="1120"></a>
+</figure>
+<figure>
+<figcaption><span class="kicker">Report · Record 2</span><h2>All eight images processed</h2>
+<p>“Met in AI assessment” reflects the agent’s visual check of each output. It had no reference angles to compare against, so the report says “Verification incomplete.”</p></figcaption>
+<a class="shot" href="images/run-report.jpg"><img src="images/run-report.jpg" alt="Report showing verification status and two plates with rotated boxes and angles in image 6" width="1440" height="1120"></a>
+</figure>
+</div>
+<div class="follow-up"><h2>A separate check while preparing the video</h2>
+<p>We compared the saved angles with the angles used to generate the images. The largest difference across 12 plates was 0.04°. These were the same eight images used for tuning. Accuracy on new images or a real setup remains untested.</p>
+<div class="next"><a href="#measurements">See the angles for all eight images ↓</a><a href="#trials">See why the agent chose 130 ↓</a></div></div>
 <p class="fine">This is a development preview. Screens and controls may change.</p>
+<section><h2 id="measurements">Plate count and orientation</h2>
+<p>Starting with images and a request, the agent combined three OpenCV calls with a custom Python function. It chose a threshold of 130 and a minimum contour area of 1,500 pixels.</p>
+
+<p>The counts matched in all eight images. Comparing angles from left to right, the largest difference occurred on the <strong>left plate in dim_02</strong>. The flow measured −75.96° for a plate set at −76°. Angles are clockwise from horizontal, modulo 180°.</p>
+<div class="table"><table><thead><tr><th>Image</th><th>Count</th><th>Source angles (°)</th><th>Measured (°)</th></tr></thead><tbody><tr><th scope="row">dim_01</th><td>1</td><td>51</td><td>51.01</td></tr><tr><th scope="row">dim_02</th><td>2</td><td>−76, 8</td><td>−75.96, 8.00</td></tr><tr><th scope="row">dim_03</th><td>0</td><td>—</td><td>—</td></tr><tr><th scope="row">dim_04</th><td>3</td><td>64, 13, −51</td><td>64.00, 12.99, −51.01</td></tr><tr><th scope="row">dim_05</th><td>1</td><td>86</td><td>86.01</td></tr><tr><th scope="row">dim_06</th><td>2</td><td>0, −38</td><td>0.00, −38.00</td></tr><tr><th scope="row">dim_07</th><td>1</td><td>39</td><td>38.99</td></tr><tr><th scope="row">dim_08</th><td>2</td><td>−10, 73</td><td>−10.01, 72.98</td></tr></tbody></table></div>
+<p>The exported Python reproduced the 32 saved outputs across eight images. Each image produced a count, angles, rotated boxes and an annotated overview.</p>
+<details class="light-data"><summary>See the size and brightness of each input</summary>
+<p>The mean and standard deviation use all pixels in each image after the same OpenCV grayscale conversion as the flow. Values range from 0 to 255. The background and plate count affect them, so these figures cannot establish scene illuminance.</p>
+<div class="table"><table><thead><tr><th>Image</th><th>Width × height</th><th>Mean</th><th>Std. dev.</th></tr></thead><tbody><tr><th scope="row">dim_01</th><td>720 × 320</td><td>69.53</td><td>31.76</td></tr><tr><th scope="row">dim_02</th><td>660 × 360</td><td>70.75</td><td>30.52</td></tr><tr><th scope="row">dim_03</th><td>720 × 320</td><td>62.29</td><td>13.22</td></tr><tr><th scope="row">dim_04</th><td>660 × 360</td><td>75.47</td><td>35.85</td></tr><tr><th scope="row">dim_05</th><td>720 × 320</td><td>67.35</td><td>26.43</td></tr><tr><th scope="row">dim_06</th><td>660 × 360</td><td>72.43</td><td>31.68</td></tr><tr><th scope="row">dim_07</th><td>720 × 320</td><td>66.18</td><td>25.45</td></tr><tr><th scope="row">dim_08</th><td>660 × 360</td><td>69.47</td><td>28.55</td></tr></tbody></table></div></details>
+<h3>What remains untested</h3>
+<p>The same eight images were used for tuning and checking. Performance on new scenes, box localization error and separation of touching plates were not evaluated. A single brightness threshold may fail when the object blends into its background.</p>
+</section>
 <section><h2 id="trials">Why did the agent choose 130?</h2>
 <p>The agent tried 80, 100, 115, 130, 150, 170 and 185. In image four, 80 adds a background box for a total of four. At 130 there are three. At 170 the two dim plates disappear, leaving one.</p>
 <a class="shot" href="images/run-compare.jpg"><img src="images/run-compare.jpg" width="1440" height="900" alt="Two regions compared in the original trial view"></a>
@@ -32,18 +59,6 @@
 <div><h3>01 – 02　OpenCV</h3><p>Convert to grayscale and keep pixels above the threshold. Following only the outer contours keeps holes from becoming extra plates.</p><code>cvtColor → threshold → findContours</code></div>
 <div><h3>03　Custom Python</h3><p>The generated plates.py filters contours by area and uses OpenCV’s minAreaRect to fit boxes. It measures the long side clockwise from horizontal and sorts by the x coordinate of each center.</p><code>steps/plates.py · run(image, contours, min_area)</code></div>
 </div></details>
-</section>
-<section><h2>Plate count and orientation</h2>
-<p>Starting with images and a request, the agent combined three OpenCV calls with a custom Python function. It chose a threshold of 130 and a minimum contour area of 1,500 pixels.</p>
-
-<p>Counts matched the synthetic scene definitions on all eight images. During preparation of this demo we compared the stored angles with the original scene data, from left to right. The largest difference among 12 plates was 0.04°. Angles are clockwise from horizontal, modulo 180°.</p>
-<div class="table"><table><thead><tr><th>Image</th><th>Count</th><th>Source angles (°)</th><th>Measured (°)</th></tr></thead><tbody><tr><th scope="row">dim_01</th><td>1</td><td>51</td><td>51.01</td></tr><tr><th scope="row">dim_02</th><td>2</td><td>−76, 8</td><td>−75.96, 8.00</td></tr><tr><th scope="row">dim_03</th><td>0</td><td>—</td><td>—</td></tr><tr><th scope="row">dim_04</th><td>3</td><td>64, 13, −51</td><td>64.00, 12.99, −51.01</td></tr><tr><th scope="row">dim_05</th><td>1</td><td>86</td><td>86.01</td></tr><tr><th scope="row">dim_06</th><td>2</td><td>0, −38</td><td>0.00, −38.00</td></tr><tr><th scope="row">dim_07</th><td>1</td><td>39</td><td>38.99</td></tr><tr><th scope="row">dim_08</th><td>2</td><td>−10, 73</td><td>−10.01, 72.98</td></tr></tbody></table></div>
-<p>The exported Python reproduced the 32 saved outputs across eight images. Each image produced a count, angles, rotated boxes and an annotated overview.</p>
-<details class="light-data"><summary>See the size and brightness of each input</summary>
-<p>The mean and standard deviation use all pixels in each image after the same OpenCV grayscale conversion as the flow. Values range from 0 to 255. The background and plate count affect them, so these figures cannot establish scene illuminance.</p>
-<div class="table"><table><thead><tr><th>Image</th><th>Width × height</th><th>Mean</th><th>Std. dev.</th></tr></thead><tbody><tr><th scope="row">dim_01</th><td>720 × 320</td><td>69.53</td><td>31.76</td></tr><tr><th scope="row">dim_02</th><td>660 × 360</td><td>70.75</td><td>30.52</td></tr><tr><th scope="row">dim_03</th><td>720 × 320</td><td>62.29</td><td>13.22</td></tr><tr><th scope="row">dim_04</th><td>660 × 360</td><td>75.47</td><td>35.85</td></tr><tr><th scope="row">dim_05</th><td>720 × 320</td><td>67.35</td><td>26.43</td></tr><tr><th scope="row">dim_06</th><td>660 × 360</td><td>72.43</td><td>31.68</td></tr><tr><th scope="row">dim_07</th><td>720 × 320</td><td>66.18</td><td>25.45</td></tr><tr><th scope="row">dim_08</th><td>660 × 360</td><td>69.47</td><td>28.55</td></tr></tbody></table></div></details>
-<h3>What remains untested</h3>
-<p>The same eight images were used for tuning and checking. Performance on new scenes, box localization error and separation of touching plates were not evaluated. A single brightness threshold may fail when the object blends into its background.</p>
 </section>
 <section><h2>Checks on the included examples</h2>
 <p>In a separate check, Python exports of the three included flows reproduced all 31 stored outputs on eight images. Accuracy on camera images remains untested.</p>

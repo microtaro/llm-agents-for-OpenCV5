@@ -16,7 +16,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap top-row">
 <a class="brand" href="#top"><img src="media/cv5-icon.png" width="46" height="46" alt="">LLM Agents for OpenCV 5</a>
-<nav aria-label="Sections"><a href="#film">Video</a><a href="#flow">Flow</a><a href="#start">Install</a><a href="#examples">Examples</a><a href="#cases">Case studies</a><a href="report.html">Report</a></nav>
+<nav aria-label="Sections"><a href="#film">Video</a><a href="#flow">Flow</a><a href="#start">Install</a><a href="#examples">Examples</a><a href="#cases">Case studies</a><a href="report.html">Plan &amp; report</a></nav>
 <div class="languages" aria-label="Language"><span aria-current="page" lang="en">English</span><a class="language" href="ja.html" lang="ja" hreflang="ja">日本語</a></div>
 </div></header>
 <main id="main">
@@ -44,11 +44,11 @@
 <aside class="contents" aria-label="Contents"><b>Contents</b><a href="#film">From a request to a flow</a>
 <a href="#flow">How the flow is built</a>
 <a href="#experiment">Threshold experiment</a>
-<a href="#report">Reports and Gallery</a>
+<a href="#python">Custom Python and export</a>
+<a href="#report">Plan and report</a>
 <a href="#start">Install and run</a>
 <a href="#examples">Bundled examples</a>
 <a href="#cases">Japanese case studies</a>
-<a href="#python">Python export</a>
 <a href="#data">Data handling and limits</a>
 <a href="#help">Troubleshooting</a>
 <a href="#development">Development and feedback</a>
@@ -60,12 +60,6 @@
 <p>“Measure the angle” leaves several choices open. Which edge matters? Which direction is positive? What order should the values follow? We asked for the <strong>long edge, clockwise from horizontal, in the range −90° inclusive to 90° exclusive</strong>. You can add constraints in chat after importing the images.</p>
 <p><a class="shot" href="images/run-request.jpg"><img src="images/run-request.jpg" alt="The measurement request in chat on the left and the eight original images in Gallery on the right" loading="lazy" width="1440" height="900"></a></p>
 <p>Compare the last two images in the top row. Image 3 has no plates. Image 4 has three, including two dim ones. A useful threshold must leave image 3 empty and keep all three plates in image 4.</p>
-<details>
-<summary>See the plan the agent made from this request</summary>
-
-<p><a class="shot" href="images/run-plan.jpg"><img src="images/run-plan.jpg" alt="The plan lists the measurement goal and conditions, then the plate count, angles in order and annotated image" loading="lazy" width="1440" height="900"></a></p>
-
-</details>
 <p>The Guide handles imports and other library tasks. Once you open a dataset, talk to its Steward. To refer to a particular region, use <strong>Mark boxes</strong> in chat. Say what a box means, for example, “Ignore this hole” or “Keep these digits.” This helps distinguish a region to exclude from a feature the flow should preserve.</p>
 <h3>2. Build an executable flow</h3>
 <p>Here the agent looked up operations, ran them on the images and saved the functions and arguments in the flow. Open <strong>All functions</strong> to see that the original image feeds both the grayscale conversion and the drawing step. The drawing step needs the original colors.</p>
@@ -100,7 +94,7 @@
 </tr>
 </tbody>
 </table></div>
-<h3>4. Identify the custom code</h3>
+<h3>4. From contours to rotated boxes</h3>
 <p><strong>Stage 01</strong> converts the image to grayscale with <code>cvtColor</code>. Then <code>threshold</code> turns pixels brighter than 130 white. <strong>Stage 02</strong> uses <code>findContours</code> to trace only the outside of each region. That keeps the holes from being counted as plates.</p>
 <div class="table"><table>
 <thead>
@@ -116,8 +110,8 @@
 </tr>
 </tbody>
 </table></div>
-<p><strong>Stage 03</strong> calls <code>steps/plates.py:run</code>, a Python function the agent added for this task. It takes the image and contours, drops contours with an area below 1,500, and calls OpenCV’s <code>minAreaRect</code>. It measures the longest side of each rotated rectangle, sorts by the horizontal coordinate of its center, and returns the boxes, angles, count and annotated image.</p>
-<p><a class="shot" href="images/run-custom.jpg"><img src="images/run-custom.jpg" alt="Stage functions shows how the original image and contours feed the custom Python function" loading="lazy" width="1440" height="900"></a></p>
+<p>Stage 03 fits a red box to each of the three contours in image 4. It labels each plate with its number and angle, from left to right.</p>
+<p><a class="shot" href="images/run-boxes.jpg"><img loading="lazy" src="images/run-boxes.jpg" alt="Compare the input contours on the left with the fitted boxes on the right" width="1440" height="900"></a></p>
 <p>The angles in the fourth image are <strong>64.00°, 12.99° and −51.01°</strong> from left to right. On a nearly square part the longest side can change after a small variation. If orientation matters for such a part, consider defining it by a notch or a printed mark.</p>
 </section>
 <section id="experiment"><h2>Threshold experiment</h2>
@@ -149,14 +143,37 @@
 <li><strong>Tested values</strong> come from this experiment. Some arguments have no recorded trials.</li>
 <li><strong>Trial values</strong> are your current changes. Choose <strong>Restore all saved values</strong> to undo a trial. With <strong>Compare all</strong>, check the number of images before running the comparison on the rest of the dataset.</li>
 </ul>
-</section>
-<section id="report"><h2>Reports and Gallery</h2>
-<p class="extra"><a href="report.html#trials">Read the measurements and test conditions →</a></p>
-<p><strong>Plan</strong> defines the task. <strong>Flow</strong> shows how each output is calculated. <strong>Report</strong> records what was checked. <strong>Gallery</strong> lays out the same output across images. Here we want no box on the empty third image and all three plates on the dim fourth image.</p>
+<p class="extra"><a href="report.html#trials">See why the agent chose 130 →</a></p>
+<h3>Check all eight images in Gallery</h3>
+<p>Select the annotated output in Gallery. The empty third image has no boxes. In image 4 all three plates have boxes, including the two dim ones.</p>
 <p><a class="shot" href="images/run-gallery.jpg"><img src="images/run-gallery.jpg" alt="The eight annotated images in Gallery, with an empty third image" loading="lazy" width="1440" height="900"></a></p>
-<p>There were 12 plates in eight images. When preparing this walkthrough, we checked all 12 angles against the values used to generate the images. The largest difference was 0.04°. These images were also used for tuning. To measure accuracy on a real setup, use independent reference measurements and new images captured under different conditions.</p>
-<p>The report separates execution from quality assessment. The bundled example below completed processing and still shows quality as unassessed. If an output looks wrong, select the image or stage and ask the Steward about it.</p>
-<p><a class="shot" href="images/report.en.jpg"><img src="images/report.en.jpg" alt="The report for the link plate example shows coverage and assessment status" loading="lazy" width="1440" height="900"></a></p>
+</section>
+<section id="python"><h2>Custom Python and export</h2>
+<p><strong>Stage 03</strong> calls <code>steps/plates.py:run</code>, a Python function the agent added for this task. It takes the image and contours, drops contours with an area below 1,500, and calls OpenCV’s <code>minAreaRect</code>. It measures the longest side of each rotated rectangle, sorts by the horizontal coordinate of its center, and returns the boxes, angles, count and annotated image.</p>
+<p><a class="shot" href="images/run-custom.jpg"><img src="images/run-custom.jpg" alt="The Stage functions view shows how the original image and contours feed the custom Python function" loading="lazy" width="1440" height="900"></a></p>
+<h3>Python export</h3>
+
+<p>Open the version of the flow you need and select <strong>Export Python</strong>. Extract the ZIP and review the custom functions and any fixed inputs. Use a fresh Python 3.12 or later environment. The README inside the ZIP lists the output names and commands.</p>
+<pre><code class="language-sh">python -m pip install -r requirements.txt
+python pipeline.py input.png -o result
+</code></pre>
+<p>Replace <code>input.png</code> with your file. The command writes <code>results.json</code>, array files and PNG previews where supported. To call the flow from an existing Python program, import its entry point.</p>
+<pre><code class="language-python">from pipeline import run_named
+
+outputs = run_named(&quot;input.png&quot;)
+for name, value in outputs.items():
+    print(name, type(value).__name__)
+</code></pre>
+<p><code>run_named</code> returns the display names used in the export. Call <code>run</code> for the original keys. Use OpenCV’s BGR channel order for color arrays. The exported flow runs without the app or an AI connection.</p>
+<h3>Verify the export against a saved run</h3>
+<p>Save the CSV and files ZIP from the same run as <code>results.zip</code>. Put the original inputs directly in the <code>images</code> directory. Run the following from the extracted Python package.</p>
+<pre><code class="language-sh">python verify.py results.zip images
+</code></pre>
+<p>The plate measurement video reproduced 32 outputs. The three bundled examples reproduced another 31. This checks reproducibility. Assess inspection accuracy separately with reference data and images that were held out of tuning.</p>
+</section>
+<section id="report"><h2>Plan and report</h2>
+<p>The agent aimed for an angle error of about 1°. It processed all eight images and checked the angles by eye. When preparing the video, we compared the saved angles with those used to generate the same eight images. The largest difference across 12 plates was 0.04°.</p>
+<p class="extra"><a href="report.html">View the plan and report side by side →</a></p>
 </section>
 <section id="start"><h2>Install and run</h2>
 <p class="extra"><a href="https://github.com/microtaro/llm-agents-for-OpenCV5">Open the repository on GitHub ↗</a></p>
@@ -238,26 +255,6 @@ cd llm-agents-for-OpenCV5
 <li><a href="cv-tray-inspection.html">Missing parts and scratches in a tray, in Japanese (about 3.6 MB)</a> explains why the check for an empty pocket comes before the scratch test. It also shows what the flow misses when lighting changes.</li>
 </ul>
 <p>The case studies use synthetic images. Marks on the example photos explain the measurements. Actual screenshots are identified separately. The prompts include example requests. Some menu positions have changed since these screens were captured.</p>
-</section>
-<section id="python"><h2>Python export</h2>
-
-<p>Open the version of the flow you need and select <strong>Export Python</strong>. Extract the ZIP and review the custom functions and any fixed inputs. Use a fresh Python 3.12 or later environment. The README inside the ZIP lists the output names and commands.</p>
-<pre><code class="language-sh">python -m pip install -r requirements.txt
-python pipeline.py input.png -o result
-</code></pre>
-<p>Replace <code>input.png</code> with your file. The command writes <code>results.json</code>, array files and PNG previews where supported. To call the flow from an existing Python program, import its entry point.</p>
-<pre><code class="language-python">from pipeline import run_named
-
-outputs = run_named(&quot;input.png&quot;)
-for name, value in outputs.items():
-    print(name, type(value).__name__)
-</code></pre>
-<p><code>run_named</code> returns the display names used in the export. Call <code>run</code> for the original keys. Use OpenCV’s BGR channel order for color arrays. The exported flow runs without the app or an AI connection.</p>
-<h3>Verify the export against a saved run</h3>
-<p>Save the CSV and files ZIP from the same run as <code>results.zip</code>. Put the original inputs directly in the <code>images</code> directory. Run the following from the extracted Python package.</p>
-<pre><code class="language-sh">python verify.py results.zip images
-</code></pre>
-<p>The plate measurement video reproduced 32 outputs. The three bundled examples reproduced another 31. This checks reproducibility. Assess inspection accuracy separately with reference data and images that were held out of tuning.</p>
 </section>
 <section id="data"><h2>Data handling and limits</h2>
 

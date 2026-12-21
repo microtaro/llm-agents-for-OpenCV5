@@ -28,7 +28,7 @@ Claude Opus 5.5 built this flow. The video shows the saved run in the English ap
 
 **Recommended model**　Astra 6.3. For alternatives, choose Claude Opus or higher. Choose `xhigh` reasoning effort or higher when available.
 
-[Video](#video) · [How the flow is built](#how-the-flow-is-built) · [Threshold experiment](#threshold-experiment) · [Install and run](#install-and-run) · [Bundled examples](#bundled-examples) · [Japanese case studies](#japanese-case-studies) · [Python export](#python-export)
+[Video](#video) · [How the flow is built](#how-the-flow-is-built) · [Threshold experiment](#threshold-experiment) · [Custom Python and export](#custom-python-and-export) · [Plan and report](#plan-and-report) · [Install and run](#install-and-run) · [Bundled examples](#bundled-examples) · [Japanese case studies](#japanese-case-studies)
 
 The app runs on Windows and Linux desktops in English and Japanese. Try the three bundled examples without setting up AI. New requests require Codex CLI or Claude Code on the same computer. The images are synthetic.
 
@@ -46,13 +46,6 @@ The app runs on Windows and Linux desktops in English and Japanese. Try the thre
 ![The measurement request in chat on the left and the eight original images in Gallery on the right](docs/images/run-request.jpg)
 
 Compare the last two images in the top row. Image 3 has no plates. Image 4 has three, including two dim ones. A useful threshold must leave image 3 empty and keep all three plates in image 4.
-
-<details>
-<summary>See the plan the agent made from this request</summary>
-
-![The plan lists the measurement goal and conditions, then the plate count, angles in order and annotated image](docs/images/run-plan.jpg)
-
-</details>
 
 The Guide handles imports and other library tasks. Once you open a dataset, talk to its Steward. To refer to a particular region, use **Mark boxes** in chat. Say what a box means, for example, “Ignore this hole” or “Keep these digits.” This helps distinguish a region to exclude from a feature the flow should preserve.
 
@@ -76,7 +69,7 @@ Open **Flow → Flowchart**. This run has four outputs. You can select angles, a
 | Where did a plate disappear? | Before & after | Keep the same image selected and step through the inputs and outputs. |
 | Which function should I change? | Stage functions or All functions | Check the arguments and see which branches supply the inputs. |
 
-### 4. Identify the custom code
+### 4. From contours to rotated boxes
 
 **Stage 01** converts the image to grayscale with `cvtColor`. Then `threshold` turns pixels brighter than 130 white. **Stage 02** uses `findContours` to trace only the outside of each region. That keeps the holes from being counted as plates.
 
@@ -84,9 +77,7 @@ Open **Flow → Flowchart**. This run has four outputs. You can select angles, a
 |:---:|:---:|
 | ![Three white regions after thresholding](docs/images/run-mask.jpg) | ![The three outer contours in cyan](docs/images/run-edge.jpg) |
 
-**Stage 03** calls `steps/plates.py:run`, a Python function the agent added for this task. It takes the image and contours, drops contours with an area below 1,500, and calls OpenCV’s `minAreaRect`. It measures the longest side of each rotated rectangle, sorts by the horizontal coordinate of its center, and returns the boxes, angles, count and annotated image.
-
-![Stage functions shows how the original image and contours feed the custom Python function](docs/images/run-custom.jpg)
+Stage 03 fits a red box to each of the three contours in image 4. It labels each plate with its number and angle, from left to right.
 
 ![Compare the input outlines on the left with the fitted boxes on the right](docs/images/run-boxes.jpg)
 
@@ -111,17 +102,59 @@ The agent tested 80, 100, 115, 130, 150, 170 and 185. Four settings produced ide
 - **Tested values** come from this experiment. Some arguments have no recorded trials.
 - **Trial values** are your current changes. Choose **Restore all saved values** to undo a trial. With **Compare all**, check the number of images before running the comparison on the rest of the dataset.
 
-## Reading a report and checking the gallery
+### Check all eight images in Gallery
 
-**Plan** defines the task. **Flow** shows how each output is calculated. **Report** records what was checked. **Gallery** lays out the same output across images. Here we want no box on the empty third image and all three plates on the dim fourth image.
+Select the annotated output in Gallery. The empty third image has no boxes. In image 4 all three plates have boxes, including the two dim ones.
 
 ![The eight annotated images in Gallery, with an empty third image](docs/images/run-gallery.jpg)
 
-There were 12 plates in eight images. When preparing this walkthrough, we checked all 12 angles against the values used to generate the images. The largest difference was 0.04°. These images were also used for tuning. To measure accuracy on a real setup, use independent reference measurements and new images captured under different conditions.
+## Custom Python and export
 
-The report separates execution from quality assessment. The bundled example below completed processing and still shows quality as unassessed. If an output looks wrong, select the image or stage and ask the Steward about it.
+**Stage 03** calls `steps/plates.py:run`, a Python function the agent added for this task. It takes the image and contours, drops contours with an area below 1,500, and calls OpenCV’s `minAreaRect`. It measures the longest side of each rotated rectangle, sorts by the horizontal coordinate of its center, and returns the boxes, angles, count and annotated image.
 
-![The report for the link plate example shows coverage and assessment status](docs/images/report.en.jpg)
+![The Stage functions view shows how the original image and contours feed the custom Python function](docs/images/run-custom.jpg)
+
+### Python export
+
+Open the version of the flow you need and select **Export Python**. Extract the ZIP and review the custom functions and any fixed inputs. Use a fresh Python 3.12 or later environment. The README inside the ZIP lists the output names and commands.
+
+```sh
+python -m pip install -r requirements.txt
+python pipeline.py input.png -o result
+```
+
+Replace `input.png` with your file. The command writes `results.json`, array files and PNG previews where supported. To call the flow from an existing Python program, import its entry point.
+
+```python
+from pipeline import run_named
+
+outputs = run_named("input.png")
+for name, value in outputs.items():
+    print(name, type(value).__name__)
+```
+
+`run_named` returns the display names used in the export. Call `run` for the original keys. Use OpenCV’s BGR channel order for color arrays. The exported flow runs without the app or an AI connection.
+
+### Verify the export against a saved run
+
+Save the CSV and files ZIP from the same run as `results.zip`. Put the original inputs directly in the `images` directory. Run the following from the extracted Python package.
+
+```sh
+python verify.py results.zip images
+```
+
+The plate measurement video reproduced 32 outputs. The three bundled examples reproduced another 31. This checks reproducibility. Assess inspection accuracy separately with reference data and images that were held out of tuning.
+
+## Plan and report
+
+We asked for the long-edge angles of all plates, including the dim ones, in order from left to right. We specified how to measure the angles but gave no error tolerance.
+
+| Plan · Target error of about 1° | Report · Record 2 · All eight images processed |
+|:---|:---|
+| [![Plan showing the request, the angle target set by the agent, assumptions and requested outputs](docs/images/run-plan.jpg)](docs/images/run-plan.jpg) | [![Report showing verification status and two plates with rotated boxes and angles in image 6](docs/images/run-report.jpg)](docs/images/run-report.jpg) |
+| The agent set this target and prioritized finding the dim plates. It assumed each plate was brighter than the background and separate from its neighbors. | “Met in AI assessment” reflects the agent’s visual check of each output. It had no reference angles to compare against, so the report says “Verification incomplete.” |
+
+**A separate check while preparing the video** We compared the saved angles with the angles used to generate the images. The largest difference across 12 plates was 0.04°. These were the same eight images used for tuning. Accuracy on new images or a real setup remains untested.
 
 ## Install and run
 
@@ -178,6 +211,15 @@ Open the [two link plate images and flow](samples/link-plate/README.md). Ignore 
 |:---:|:---:|
 | ![Link plate flowchart](docs/images/chart.en.jpg) | ![85 on the left, 125 on the right. The left hole opens into the background](docs/images/high.en.jpg) |
 
+<details>
+<summary>Open the link plate report</summary>
+
+The report separates execution from quality assessment. The bundled example below completed processing and still shows quality as unassessed. If an output looks wrong, select the image or stage and ask the Steward about it.
+
+![The report for the link plate example shows coverage and assessment status](docs/images/report.en.jpg)
+
+</details>
+
 ### Separate the bars from letter contours
 
 The [three label images and flow](samples/shipping-label/README.md) keep orange contours around the characters. Only the group of bars receives a blue box. The first box is horizontal, the second follows the tilt, and the third label has none. Character recognition and barcode decoding are outside this example.
@@ -198,37 +240,6 @@ The [three nut tray images and flow](samples/nut-tray/README.md) use a blue tray
 - [Missing parts and scratches in a tray, in Japanese (about 3.6 MB)](docs/cv-tray-inspection.html?raw=true) explains why the check for an empty pocket comes before the scratch test. It also shows what the flow misses when lighting changes.
 
 The case studies use synthetic images. Marks on the example photos explain the measurements. Actual screenshots are identified separately. The prompts include example requests. Some menu positions have changed since these screens were captured.
-
-## Python export
-
-Open the version of the flow you need and select **Export Python**. Extract the ZIP and review the custom functions and any fixed inputs. Use a fresh Python 3.12 or later environment. The README inside the ZIP lists the output names and commands.
-
-```sh
-python -m pip install -r requirements.txt
-python pipeline.py input.png -o result
-```
-
-Replace `input.png` with your file. The command writes `results.json`, array files and PNG previews where supported. To call the flow from an existing Python program, import its entry point.
-
-```python
-from pipeline import run_named
-
-outputs = run_named("input.png")
-for name, value in outputs.items():
-    print(name, type(value).__name__)
-```
-
-`run_named` returns the display names used in the export. Call `run` for the original keys. Use OpenCV’s BGR channel order for color arrays. The exported flow runs without the app or an AI connection.
-
-### Verify the export against a saved run
-
-Save the CSV and files ZIP from the same run as `results.zip`. Put the original inputs directly in the `images` directory. Run the following from the extracted Python package.
-
-```sh
-python verify.py results.zip images
-```
-
-The plate measurement video reproduced 32 outputs. The three bundled examples reproduced another 31. This checks reproducibility. Assess inspection accuracy separately with reference data and images that were held out of tuning.
 
 ## Data handling and limits
 

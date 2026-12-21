@@ -16,7 +16,7 @@
 <a class="skip" href="#main">本文へ</a>
 <header class="top"><div class="wrap top-row">
 <a class="brand" href="#top"><img src="media/cv5-icon.png" width="46" height="46" alt="">LLM Agents for OpenCV 5</a>
-<nav aria-label="メニュー"><a href="#film">動画</a><a href="#flow">フロー</a><a href="#start">起動</a><a href="#examples">作例</a><a href="#cases">事例集</a><a href="report.ja.html">報告</a></nav>
+<nav aria-label="メニュー"><a href="#film">動画</a><a href="#flow">フロー</a><a href="#start">起動</a><a href="#examples">作例</a><a href="#cases">事例集</a><a href="report.ja.html">計画と報告</a></nav>
 <div class="languages" aria-label="言語"><a class="language" href="index.html" lang="en" hreflang="en">English</a><span aria-current="page" lang="ja">日本語</span></div>
 </div></header>
 <main id="main">
@@ -44,11 +44,11 @@
 <aside class="contents" aria-label="目次"><b>目次</b><a href="#film">依頼からフローまで</a>
 <a href="#flow">フローの作り方</a>
 <a href="#experiment">しきい値の実験</a>
-<a href="#report">報告とギャラリー</a>
+<a href="#python">独自関数と Python 出力</a>
+<a href="#report">計画と報告</a>
 <a href="#start">インストールと起動</a>
 <a href="#examples">同梱作例</a>
 <a href="#cases">日本語の事例集</a>
-<a href="#python">Python 出力</a>
 <a href="#data">データの扱いと制限</a>
 <a href="#help">困ったとき</a>
 <a href="#development">開発とフィードバック</a>
@@ -60,12 +60,6 @@
 <p>「傾きを測って」だけでは、どの辺を使うか、角度の正負、複数あるときの順序が決まりません。今回の依頼では、<strong>長辺を基準に、水平から時計回りを正とし、−90度以上90度未満で返す</strong>と指定しました。画像を渡したあとで追加の条件をチャットに書くこともできます。</p>
 <p><a class="shot" href="images/run-request.ja.jpg"><img src="images/run-request.ja.jpg" alt="左はプレートの測定を依頼したチャット、右はギャラリーで開いた元画像8枚" loading="lazy" width="1440" height="900"></a></p>
 <p>右上の2枚を見比べてください。3枚目はプレートがなく、4枚目には明るさの違うプレートが3個あります。3枚目で何も囲まず、4枚目では暗い2個も拾えるかが、しきい値を決めるときの確認点です。</p>
-<details>
-<summary>この依頼から AI が作った計画書を見る</summary>
-
-<p><a class="shot" href="images/run-plan.ja.jpg"><img src="images/run-plan.ja.jpg" alt="計画書の目標、適用条件、画像ごとの個数、左から順に並べた角度、枠を描いた確認画像" loading="lazy" width="1440" height="900"></a></p>
-
-</details>
 <p>新しい画像を取り込むときの窓口が「受付」です。画像を開いたあとは「担当」と話します。右にある画像の一部を指して説明したいときは、チャットの「枠で指定」で対象を囲みます。「この穴は除外」「この数字は残す」のように、何を示す枠かも一緒に伝えると、処理の条件を区別できます。</p>
 <h3>2. AI が実行できる処理を組む</h3>
 <p>この例では、AI は関数の情報を調べ、画像を実際に処理し、使った関数と引数をフローに残しました。「全関数」で「全工程を表示」にすると、入力画像が濃淡変換と描画の両方につながっています。描画には元の色を残したいからです。</p>
@@ -100,7 +94,7 @@
 </tr>
 </tbody>
 </table></div>
-<h3>4. どこまでが OpenCV で、どこが独自処理か</h3>
+<h3>4. 輪郭から回転枠へ</h3>
 <p><strong>工程01</strong> では <code>cvtColor</code> で濃淡画像に変換し、<code>threshold</code> で明るさが 130 を超える画素を白くします。<strong>工程02</strong> では <code>findContours</code> で外側の輪郭だけを取ります。プレートの穴に別の枠を付けずに済みます。</p>
 <div class="table"><table>
 <thead>
@@ -116,8 +110,8 @@
 </tr>
 </tbody>
 </table></div>
-<p><strong>工程03</strong> の <code>steps/plates.py:run</code> はこの依頼のために AI が追加した独自関数です。元画像と輪郭を受け取ります。面積が 1,500 未満の輪郭を除外し、OpenCV の <code>minAreaRect</code> で回転枠を求め、長辺の向きを計算します。中心の x 座標で並べてから、枠、角度、個数、描画画像を返します。</p>
-<p><a class="shot" href="images/run-custom.ja.jpg"><img src="images/run-custom.ja.jpg" alt="この工程の関数を開き、元画像と輪郭が独自 Python 関数の plates に入ることを確認" loading="lazy" width="1440" height="900"></a></p>
+<p>工程03では、4枚目の画像にある3つの輪郭に赤い回転枠を当て、左から順に番号と角度を表示します。</p>
+<p><a class="shot" href="images/run-boxes.ja.jpg"><img loading="lazy" src="images/run-boxes.ja.jpg" alt="処理前後で左の輪郭と右の回転枠を見比べる" width="1440" height="900"></a></p>
 <p>4枚目の角度は、左から <strong>64.00°、12.99°、−51.01°</strong> でした。縦横がほぼ同じ部品では長辺の選び方が不安定になります。その場合は、切り欠きや印字の方向など、何を向きの基準にするかを決め直す必要があります。</p>
 </section>
 <section id="experiment"><h2>しきい値の実験</h2>
@@ -149,14 +143,37 @@
 <li><strong>AI が試した値</strong> はその実験で調べた候補です。調査記録がない引数もあります。</li>
 <li><strong>試行中の値</strong> は手元で変えた値です。「全て保存値に戻す」で試行を戻せます。「全件で比較」では対象を確認してから、別の画像への影響も調べられます。</li>
 </ul>
-</section>
-<section id="report"><h2>報告とギャラリー</h2>
-<p class="extra"><a href="report.ja.html#trials">8枚の測定値と検証条件を詳しく見る →</a></p>
-<p>「計画」は何を得たいか、「フロー」はどう計算したか、「報告」は何をどこまで確認できたかを示します。「ギャラリー」では、同じ出力を画像ごとに並べて見られます。今回はプレートがない3枚目に誤って枠を付けていないか、暗い4枚目で見落としていないかを見ます。</p>
+<p class="extra"><a href="report.ja.html#trials">しきい値を130に決めた理由を見る →</a></p>
+<h3>ギャラリーで8枚を見比べる</h3>
+<p>「ギャラリー」で回転枠を重ねた画像を並べます。プレートがない3枚目には枠がなく、4枚目では暗い2個を含めて3個すべてに枠が付きました。</p>
 <p><a class="shot" href="images/run-gallery.ja.jpg"><img src="images/run-gallery.ja.jpg" alt="ギャラリーで8枚の回転枠を確認。3枚目にはプレートがない" loading="lazy" width="1440" height="900"></a></p>
-<p>8枚で計12個でした。動画の準備時に合成時の角度と照合すると、12個の最大差は 0.04 度でした。これは作成に使った画像での確認です。実機の精度を知るには、別の撮影条件で撮った画像と独立した基準値が必要です。</p>
-<p>「実行できた」と「品質を確かめた」は別に記録されます。下の同梱作例は実行済みで、品質は未評価です。結果に疑問があれば、該当する画像や工程を選んで担当に尋ねてください。</p>
-<p><a class="shot" href="images/report.ja.jpg"><img src="images/report.ja.jpg" alt="金属部品の報告画面。実行件数と品質の確認状況" loading="lazy" width="1440" height="900"></a></p>
+</section>
+<section id="python"><h2>独自関数と Python 出力</h2>
+<p><strong>工程03</strong> の <code>steps/plates.py:run</code> はこの依頼のために AI が追加した独自関数です。元画像と輪郭を受け取ります。面積が 1,500 未満の輪郭を除外し、OpenCV の <code>minAreaRect</code> で回転枠を求め、長辺の向きを計算します。中心の x 座標で並べてから、枠、角度、個数、描画画像を返します。</p>
+<p><a class="shot" href="images/run-custom.ja.jpg"><img src="images/run-custom.ja.jpg" alt="この工程の関数を開き、元画像と輪郭が独自 Python 関数の plates に入ることを確認" loading="lazy" width="1440" height="900"></a></p>
+<h3>Python 出力</h3>
+
+<p>フローを手元の処理に組み込むときは、対象の版を開き、右上の <strong>Python 出力</strong> を選びます。ZIP を展開し、独自関数と固定入力を確認してから、Python 3.12 以降の新しい環境で実行します。書き出した ZIP の README に手順と出力名があります。</p>
+<pre><code class="language-sh">python -m pip install -r requirements.txt
+python pipeline.py input.png -o result
+</code></pre>
+<p><code>input.png</code> は処理したい画像に置き換えます。結果は <code>results.json</code>、配列データ、対応する画像の PNG プレビューです。既存の Python プログラムから呼び出すこともできます。</p>
+<pre><code class="language-python">from pipeline import run_named
+
+outputs = run_named(&quot;input.png&quot;)
+for name, value in outputs.items():
+    print(name, type(value).__name__)
+</code></pre>
+<p><code>run_named</code> は書き出したときの表示用の出力名を使います。元のキーが必要なら <code>run</code> を使います。カラーの NumPy 配列を渡す場合は OpenCV の BGR 順です。再実行時にアプリや AI への接続は不要です。</p>
+<h3>保存した結果と照合する</h3>
+<p>同じ実行の結果を CSV とファイルの ZIP で保存し、<code>results.zip</code> とします。対応する元画像を <code>images</code> の直下に置き、書き出したフォルダーで実行します。</p>
+<pre><code class="language-sh">python verify.py results.zip images
+</code></pre>
+<p>動画のプレートで32出力、同梱作例で31出力が保存記録と一致しました。この照合が確認するのは処理の再現性です。良品と不良品の判定精度は、別のデータと基準で評価してください。</p>
+</section>
+<section id="report"><h2>計画と報告</h2>
+<p>AI は角度の誤差を約1度に抑えることを目標にしました。8枚を処理した時点では、角度は目視でしか確認していません。動画の準備時に同じ8枚で測定値と合成時の角度を照合すると、12個のプレートで最大差は0.04度でした。</p>
+<p class="extra"><a href="report.ja.html">計画と報告の実画面を見比べる →</a></p>
 </section>
 <section id="start"><h2>インストールと起動</h2>
 <p class="extra"><a href="https://github.com/microtaro/llm-agents-for-OpenCV5">GitHub でリポジトリを開く ↗</a></p>
@@ -238,26 +255,6 @@ cd llm-agents-for-OpenCV5
 <li><a href="cv-tray-inspection.html">部品トレイの欠品とキズ（約3.6 MB）</a>　空きマスのゴミをキズと数えないために、どんな順で判定するかを紹介します。明るさを変えた試験と見逃しの例もあります。</li>
 </ul>
 <p>事例は合成画像を使った検証です。写真の上の印は結果を説明するための表示で、アプリのキャプチャとは区別しています。依頼文には利用例を含みます。画面は撮影当時のもので、現行版とメニューの位置が異なる場合があります。</p>
-</section>
-<section id="python"><h2>Python 出力</h2>
-
-<p>フローを手元の処理に組み込むときは、対象の版を開き、右上の <strong>Python 出力</strong> を選びます。ZIP を展開し、独自関数と固定入力を確認してから、Python 3.12 以降の新しい環境で実行します。書き出した ZIP の README に手順と出力名があります。</p>
-<pre><code class="language-sh">python -m pip install -r requirements.txt
-python pipeline.py input.png -o result
-</code></pre>
-<p><code>input.png</code> は処理したい画像に置き換えます。結果は <code>results.json</code>、配列データ、対応する画像の PNG プレビューです。既存の Python プログラムから呼び出すこともできます。</p>
-<pre><code class="language-python">from pipeline import run_named
-
-outputs = run_named(&quot;input.png&quot;)
-for name, value in outputs.items():
-    print(name, type(value).__name__)
-</code></pre>
-<p><code>run_named</code> は書き出したときの表示用の出力名を使います。元のキーが必要なら <code>run</code> を使います。カラーの NumPy 配列を渡す場合は OpenCV の BGR 順です。再実行時にアプリや AI への接続は不要です。</p>
-<h3>保存した結果と照合する</h3>
-<p>同じ実行の結果を CSV とファイルの ZIP で保存し、<code>results.zip</code> とします。対応する元画像を <code>images</code> の直下に置き、書き出したフォルダーで実行します。</p>
-<pre><code class="language-sh">python verify.py results.zip images
-</code></pre>
-<p>動画のプレートで32出力、同梱作例で31出力が保存記録と一致しました。この照合が確認するのは処理の再現性です。良品と不良品の判定精度は、別のデータと基準で評価してください。</p>
 </section>
 <section id="data"><h2>データの扱いと制限</h2>
 

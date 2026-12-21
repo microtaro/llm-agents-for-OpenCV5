@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>報告と検証条件 · LLM Agents for OpenCV 5</title>
-<meta name="description" content="画像と依頼から、AI が OpenCV の処理を組む過程を実画面で紹介。独自関数、しきい値の比較、Python 出力、同梱作例と検証条件。">
+<title>計画と報告 · LLM Agents for OpenCV 5</title>
+<meta name="description" content="暗いプレートの検出と角度測定を例に、AI が設定した目標、実行時の報告、後から照合した測定値を実画面とともに紹介します。">
 <link rel="icon" href="media/cv5-icon.png">
 <link rel="alternate" hreflang="en" href="report.html">
 <link rel="stylesheet" href="site.css">
@@ -15,14 +15,41 @@
 <a class="skip" href="#main">本文へ</a>
 <header class="top"><div class="wrap top-row">
 <a class="brand" href="ja.html#top"><img src="media/cv5-icon.png" width="46" height="46" alt="">LLM Agents for OpenCV 5</a>
-<nav aria-label="メニュー"><a href="ja.html#film">動画</a><a href="ja.html#flow">フロー</a><a href="ja.html#start">起動</a><a href="ja.html#examples">作例</a><a href="ja.html#cases">事例集</a><a href="report.ja.html" aria-current="page">報告</a></nav>
+<nav aria-label="メニュー"><a href="ja.html#film">動画</a><a href="ja.html#flow">フロー</a><a href="ja.html#start">起動</a><a href="ja.html#examples">作例</a><a href="ja.html#cases">事例集</a><a href="report.ja.html" aria-current="page">計画と報告</a></nav>
 <div class="languages" aria-label="言語"><a class="language" href="report.html" lang="en" hreflang="en">English</a><span aria-current="page" lang="ja">日本語</span></div>
 </div></header>
 <main id="main">
-<article class="report wrap"><a class="return" href="ja.html#report">← フローの説明へ戻る</a>
-<h1>報告と検証条件</h1>
-<p class="lede">動画の実験で確認できたことと、同梱作例を使う前に知っておきたい条件をまとめました。すべて合成画像で確認しています。</p>
+<article class="report wrap"><a class="return" href="ja.html#report">← ガイドに戻る</a>
+<h1>計画と報告</h1>
+<p class="lede">暗いプレートも見つけて、長辺の角度を左から順に出すよう依頼しました。角度の測り方は指定しましたが、許容誤差は指定していません。</p>
+<div class="record-pair">
+<figure>
+<figcaption><span class="kicker">計画</span><h2>角度の誤差を約1度に抑える</h2>
+<p>この目標を決めたのは AI です。背景より明るく、互いに離れたプレートを想定し、暗いものを見落とさないことを優先しました。</p></figcaption>
+<a class="shot" href="images/run-plan.ja.jpg"><img src="images/run-plan.ja.jpg" alt="計画書にある依頼文、AI が記入した角度の目標、適用条件、求める出力" width="1440" height="1120"></a>
+</figure>
+<figure>
+<figcaption><span class="kicker">報告　記録 2</span><h2>8枚を処理し、角度は目視で確認</h2>
+<p>各出力の「AI評価で達成」は、AI が画像を見て判断した結果です。角度を正解値と照合していないため、報告全体には「検証は未完了です」とあります。</p></figcaption>
+<a class="shot" href="images/run-report.ja.jpg"><img src="images/run-report.ja.jpg" alt="報告の確認状況と、6枚目の2個に回転枠と角度を重ねた画像" width="1440" height="1120"></a>
+</figure>
+</div>
+<div class="follow-up"><h2>動画の準備時に照合</h2>
+<p>保存された角度を画像の合成に使った値と比べると、8枚に写った12個の最大差は0.04度でした。調整に使った同じ8枚での結果です。別の画像や実機での精度は未確認です。</p>
+<div class="next"><a href="#measurements">8枚の測定値を見る ↓</a><a href="#trials">しきい値を130に決めた理由を見る ↓</a></div></div>
 <p class="fine">開発中のため、画面や操作は今後変わります。この作例では、英語の実行記録にある依頼文や説明を日本語に訳し、日本語画面で表示しています。</p>
+<section><h2 id="measurements">プレートの枚数と傾き</h2>
+<p>動画の依頼では、AI が既存フローのない状態から OpenCV の3関数と独自 Python 関数を組み合わせました。しきい値は130、最小輪郭面積は1,500画素です。</p>
+
+<p>個数は8枚とも合成時の指定と一致しました。角度を左から順に照合すると、最大差が出たのは <strong>dim_02 の左側のプレート</strong>です。合成時の −76° に対し、測定値は −75.96° でした。角度は水平から時計回りを正とし、180度違う向きは同じとします。</p>
+<div class="table"><table><thead><tr><th>画像</th><th>個数</th><th>合成時の角度 (°)</th><th>測定値 (°)</th></tr></thead><tbody><tr><th scope="row">dim_01</th><td>1</td><td>51</td><td>51.01</td></tr><tr><th scope="row">dim_02</th><td>2</td><td>−76, 8</td><td>−75.96, 8.00</td></tr><tr><th scope="row">dim_03</th><td>0</td><td>—</td><td>—</td></tr><tr><th scope="row">dim_04</th><td>3</td><td>64, 13, −51</td><td>64.00, 12.99, −51.01</td></tr><tr><th scope="row">dim_05</th><td>1</td><td>86</td><td>86.01</td></tr><tr><th scope="row">dim_06</th><td>2</td><td>0, −38</td><td>0.00, −38.00</td></tr><tr><th scope="row">dim_07</th><td>1</td><td>39</td><td>38.99</td></tr><tr><th scope="row">dim_08</th><td>2</td><td>−10, 73</td><td>−10.01, 72.98</td></tr></tbody></table></div>
+<p>書き出した Python で同じ8枚を処理すると、個数、角度、回転枠、描画画像の32出力が保存結果と一致しました。</p>
+<details class="light-data"><summary>8枚の大きさと明るさを見る</summary>
+<p>フローと同じ OpenCV のグレー変換を使いました。各画像の全画素について、0から255の濃淡値の平均と標準偏差を示します。背景や写っている枚数にも左右されるので、撮影時の照度はこの値から判断できません。</p>
+<div class="table"><table><thead><tr><th>画像</th><th>幅 × 高さ</th><th>平均</th><th>標準偏差</th></tr></thead><tbody><tr><th scope="row">dim_01</th><td>720 × 320</td><td>69.53</td><td>31.76</td></tr><tr><th scope="row">dim_02</th><td>660 × 360</td><td>70.75</td><td>30.52</td></tr><tr><th scope="row">dim_03</th><td>720 × 320</td><td>62.29</td><td>13.22</td></tr><tr><th scope="row">dim_04</th><td>660 × 360</td><td>75.47</td><td>35.85</td></tr><tr><th scope="row">dim_05</th><td>720 × 320</td><td>67.35</td><td>26.43</td></tr><tr><th scope="row">dim_06</th><td>660 × 360</td><td>72.43</td><td>31.68</td></tr><tr><th scope="row">dim_07</th><td>720 × 320</td><td>66.18</td><td>25.45</td></tr><tr><th scope="row">dim_08</th><td>660 × 360</td><td>69.47</td><td>28.55</td></tr></tbody></table></div></details>
+<h3>この実験で分からないこと</h3>
+<p>調整と確認に同じ8枚を使いました。未知の画像での精度、枠の位置誤差、プレート同士が接する場合の分離は未評価です。暗い対象が背景と同じ明るさになると、しきい値だけでは区別が難しくなります。</p>
+</section>
 <section><h2 id="trials">しきい値130を選んだ理由</h2>
 <p>AI が試した7候補は 80、100、115、130、150、170、185 です。4枚目の画像で、80では背景にも枠が付いて4個、130では3個、170では暗い2枚を見失って1個になりました。</p>
 <a class="shot" href="images/run-compare.ja.jpg"><img src="images/run-compare.ja.jpg" width="1440" height="900" alt="AIの調査結果を同じ2か所で比較する画面"></a>
@@ -32,18 +59,6 @@
 <div><h3>01 – 02　OpenCV</h3><p>グレー画像に変換し、しきい値を超える画素を白くします。外側の輪郭だけを拾うので、穴を別のプレートとして数えずに済みます。</p><code>cvtColor → threshold → findContours</code></div>
 <div><h3>03　独自 Python 関数</h3><p>AI が追加した plates.py は小さな輪郭を面積で除外し、OpenCV の minAreaRect で回転枠を求めます。長辺の角度を水平から時計回りで測り、中心の x 座標で並べます。</p><code>steps/plates.py · run(image, contours, min_area)</code></div>
 </div></details>
-</section>
-<section><h2>プレートの枚数と傾き</h2>
-<p>動画の依頼では、AI が既存フローのない状態から OpenCV の3関数と独自 Python 関数を組み合わせました。しきい値は130、最小輪郭面積は1,500画素です。</p>
-
-<p>画像ごとの個数は8枚とも合成時の指定と一致しました。動画の制作時に、保存した角度を左から順に元データと照合すると、計12個で最大差は0.04度でした。角度は水平から時計回りを正とし、180度違う向きは同じとします。</p>
-<div class="table"><table><thead><tr><th>画像</th><th>個数</th><th>合成時の角度 (°)</th><th>測定値 (°)</th></tr></thead><tbody><tr><th scope="row">dim_01</th><td>1</td><td>51</td><td>51.01</td></tr><tr><th scope="row">dim_02</th><td>2</td><td>−76, 8</td><td>−75.96, 8.00</td></tr><tr><th scope="row">dim_03</th><td>0</td><td>—</td><td>—</td></tr><tr><th scope="row">dim_04</th><td>3</td><td>64, 13, −51</td><td>64.00, 12.99, −51.01</td></tr><tr><th scope="row">dim_05</th><td>1</td><td>86</td><td>86.01</td></tr><tr><th scope="row">dim_06</th><td>2</td><td>0, −38</td><td>0.00, −38.00</td></tr><tr><th scope="row">dim_07</th><td>1</td><td>39</td><td>38.99</td></tr><tr><th scope="row">dim_08</th><td>2</td><td>−10, 73</td><td>−10.01, 72.98</td></tr></tbody></table></div>
-<p>書き出した Python で同じ8枚を処理すると、個数、角度、回転枠、描画画像の32出力が保存結果と一致しました。</p>
-<details class="light-data"><summary>8枚の大きさと明るさを見る</summary>
-<p>フローと同じ OpenCV のグレー変換を使いました。各画像の全画素について、0から255の濃淡値の平均と標準偏差を示します。背景や写っている枚数にも左右されるので、撮影時の照度はこの値から判断できません。</p>
-<div class="table"><table><thead><tr><th>画像</th><th>幅 × 高さ</th><th>平均</th><th>標準偏差</th></tr></thead><tbody><tr><th scope="row">dim_01</th><td>720 × 320</td><td>69.53</td><td>31.76</td></tr><tr><th scope="row">dim_02</th><td>660 × 360</td><td>70.75</td><td>30.52</td></tr><tr><th scope="row">dim_03</th><td>720 × 320</td><td>62.29</td><td>13.22</td></tr><tr><th scope="row">dim_04</th><td>660 × 360</td><td>75.47</td><td>35.85</td></tr><tr><th scope="row">dim_05</th><td>720 × 320</td><td>67.35</td><td>26.43</td></tr><tr><th scope="row">dim_06</th><td>660 × 360</td><td>72.43</td><td>31.68</td></tr><tr><th scope="row">dim_07</th><td>720 × 320</td><td>66.18</td><td>25.45</td></tr><tr><th scope="row">dim_08</th><td>660 × 360</td><td>69.47</td><td>28.55</td></tr></tbody></table></div></details>
-<h3>この実験で分からないこと</h3>
-<p>調整と確認に同じ8枚を使いました。未知の画像での精度、枠の位置誤差、プレート同士が接する場合の分離は未評価です。暗い対象が背景と同じ明るさになると、しきい値だけでは区別が難しくなります。</p>
 </section>
 <section><h2>同梱作例の確認範囲</h2>
 <p>動画の実験とは別に、3つの同梱フローから Python を書き出して再実行しました。計8枚の31出力が保存した結果と一致しました。実機画像での精度は未評価です。</p>
@@ -57,7 +72,7 @@
 <h3>アプリで報告を読むとき</h3>
 <p>「報告」で処理枚数と、品質を評価したかどうかを確認します。下の作例では画像を処理できましたが、品質は未評価です。「パラメーター」には調査を行った場合の候補と比較画像が残ります。</p>
 <a href="images/report.ja.jpg"><img src="images/report.ja.jpg" loading="lazy" alt="報告画面で金属部品の実行は品質未評価と表示"></a>
-</section><a class="return" href="ja.html#report">← フローの説明へ戻る</a>
+</section><a class="return" href="ja.html#report">← ガイドに戻る</a>
 </article></main>
 <footer><div class="wrap foot">
 <a href="ja.html">LLM Agents for OpenCV 5</a>

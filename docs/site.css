@@ -454,11 +454,46 @@ summary {
   margin-left: 10px;
 }
 .report {
-  max-width: 920px;
-  padding: 40px 0 65px;
+  max-width: 1000px;
+  padding: 12px 0 65px;
 }
 .report h1 {
   margin: 22px 0 15px;
+}
+.record-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  margin-block: 25px;
+}
+.record-pair figure {
+  display: flex;
+  flex-direction: column;
+}
+.record-pair .kicker {
+  display: block;
+}
+.record-pair h2,
+.follow-up h2 {
+  font-size: clamp(21px, 2vw, 25px);
+  margin-bottom: 0;
+}
+.record-pair p,
+.follow-up p {
+  margin-top: 8px;
+  font-size: 16px;
+  line-height: 1.65;
+}
+.record-pair .shot {
+  margin-top: auto;
+}
+.record-pair img {
+  margin: 16px 0 0;
+}
+.follow-up {
+  background: var(--cell);
+  border-left: 4px solid var(--teal);
+  padding: 20px 24px;
 }
 .report table {
   text-align: right;
@@ -568,6 +603,12 @@ footer {
   }
 }
 @media (max-width: 820px) {
+  .record-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .follow-up {
+    padding: 16px;
+  }
   .watch-grid {
     display: block;
   }
@@ -657,6 +698,13 @@ footer {
   }
   .foot {
     gap: 14px;
+  }
+}
+@media (max-width: 490px) {
+  nav {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    padding-block: 3px 7px;
   }
 }
 @media (max-width: 380px) {
