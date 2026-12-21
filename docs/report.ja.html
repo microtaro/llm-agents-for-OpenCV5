@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>報告と検証条件 · LLM Agents for OpenCV 5</title>
+<meta name="description" content="画像と依頼から、AI が OpenCV の処理を組む過程を実画面で紹介。独自関数、しきい値の比較、Python 出力、同梱作例と検証条件。">
+<link rel="icon" href="media/cv5-icon.png">
+<link rel="alternate" hreflang="en" href="report.html">
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+
+</head>
+<body id="top">
+<a class="skip" href="#main">本文へ</a>
+<header class="top"><div class="wrap top-row">
+<a class="brand" href="ja.html#top"><img src="media/cv5-icon.png" width="46" height="46" alt="">LLM Agents for OpenCV 5</a>
+<nav aria-label="メニュー"><a href="ja.html#film">動画</a><a href="ja.html#flow">フロー</a><a href="ja.html#start">起動</a><a href="ja.html#examples">作例</a><a href="ja.html#cases">事例集</a><a href="report.ja.html" aria-current="page">報告</a></nav>
+<div class="languages" aria-label="言語"><a class="language" href="report.html" lang="en" hreflang="en">English</a><span aria-current="page" lang="ja">日本語</span></div>
+</div></header>
+<main id="main">
+<article class="report wrap"><a class="return" href="ja.html#report">← フローの説明へ戻る</a>
+<h1>報告と検証条件</h1>
+<p class="lede">動画の実験で確認できたことと、同梱作例を使う前に知っておきたい条件をまとめました。すべて合成画像で確認しています。</p>
+<section><h2 id="trials">しきい値130を選んだ理由</h2>
+<p>AI が試した7候補は 80、100、115、130、150、170、185 です。4枚目の画像で、80では背景にも枠が付いて4個、130では3個、170では暗い2枚を見失って1個になりました。</p>
+<a class="shot" href="images/run-compare.jpg"><img src="images/run-compare.jpg" width="1440" height="900" alt="AIの調査結果を同じ2か所で比較する画面"></a>
+<p>100、115、130、150 では8枚とも最終出力が一致しました。AI はその内側の 130 を選びました。候補の間の値や別の照明条件は未評価です。</p>
+<details class="logic"><summary>OpenCV と独自関数の分担を詳しく見る</summary>
+<div class="pair">
+<div><h3>01 – 02　OpenCV</h3><p>グレー画像に変換し、しきい値を超える画素を白くします。外側の輪郭だけを拾うので、穴を別のプレートとして数えずに済みます。</p><code>cvtColor → threshold → findContours</code></div>
+<div><h3>03　独自 Python 関数</h3><p>AI が追加した plates.py は小さな輪郭を面積で除外し、OpenCV の minAreaRect で回転枠を求めます。長辺の角度を水平から時計回りで測り、中心の x 座標で並べます。</p><code>steps/plates.py · run(image, contours, min_area)</code></div>
+</div></details>
+</section>
+<section><h2>プレートの枚数と傾き</h2>
+<p>動画の依頼では、AI が既存フローのない状態から OpenCV の3関数と独自 Python 関数を組み合わせました。しきい値は130、最小輪郭面積は1,500画素です。</p>
+
+<p>画像ごとの個数は8枚とも合成時の指定と一致しました。動画の制作時に、保存した角度を左から順に元データと照合すると、計12個で最大差は0.04度でした。角度は水平から時計回りを正とし、180度違う向きは同じとします。</p>
+<div class="table"><table><thead><tr><th>画像</th><th>個数</th><th>合成時の角度 (°)</th><th>測定値 (°)</th></tr></thead><tbody><tr><th scope="row">dim_01</th><td>1</td><td>51</td><td>51.01</td></tr><tr><th scope="row">dim_02</th><td>2</td><td>−76, 8</td><td>−75.96, 8.00</td></tr><tr><th scope="row">dim_03</th><td>0</td><td>—</td><td>—</td></tr><tr><th scope="row">dim_04</th><td>3</td><td>64, 13, −51</td><td>64.00, 12.99, −51.01</td></tr><tr><th scope="row">dim_05</th><td>1</td><td>86</td><td>86.01</td></tr><tr><th scope="row">dim_06</th><td>2</td><td>0, −38</td><td>0.00, −38.00</td></tr><tr><th scope="row">dim_07</th><td>1</td><td>39</td><td>38.99</td></tr><tr><th scope="row">dim_08</th><td>2</td><td>−10, 73</td><td>−10.01, 72.98</td></tr></tbody></table></div>
+<p>書き出した Python で同じ8枚を処理すると、個数、角度、回転枠、描画画像の32出力が保存結果と一致しました。</p>
+<details class="light-data"><summary>8枚の大きさと明るさを見る</summary>
+<p>フローと同じ OpenCV のグレー変換を使いました。各画像の全画素について、0から255の濃淡値の平均と標準偏差を示します。背景や写っている枚数にも左右されるので、撮影時の照度はこの値から判断できません。</p>
+<div class="table"><table><thead><tr><th>画像</th><th>幅 × 高さ</th><th>平均</th><th>標準偏差</th></tr></thead><tbody><tr><th scope="row">dim_01</th><td>720 × 320</td><td>69.53</td><td>31.76</td></tr><tr><th scope="row">dim_02</th><td>660 × 360</td><td>70.75</td><td>30.52</td></tr><tr><th scope="row">dim_03</th><td>720 × 320</td><td>62.29</td><td>13.22</td></tr><tr><th scope="row">dim_04</th><td>660 × 360</td><td>75.47</td><td>35.85</td></tr><tr><th scope="row">dim_05</th><td>720 × 320</td><td>67.35</td><td>26.43</td></tr><tr><th scope="row">dim_06</th><td>660 × 360</td><td>72.43</td><td>31.68</td></tr><tr><th scope="row">dim_07</th><td>720 × 320</td><td>66.18</td><td>25.45</td></tr><tr><th scope="row">dim_08</th><td>660 × 360</td><td>69.47</td><td>28.55</td></tr></tbody></table></div></details>
+<h3>この実験で分からないこと</h3>
+<p>調整と確認に同じ8枚を使いました。未知の画像での精度、枠の位置誤差、プレート同士が接する場合の分離は未評価です。暗い対象が背景と同じ明るさになると、しきい値だけでは区別が難しくなります。</p>
+</section>
+<section><h2>同梱作例の確認範囲</h2>
+<p>動画の実験とは別に、3つの同梱フローから Python を書き出して再実行しました。計8枚の31出力が保存した結果と一致しました。実機画像での精度は未評価です。</p>
+<dl>
+<dt>金属部品　2枚・10出力</dt>
+<dd>丸穴の中心間距離は1,060.36 px と852.70 px。撮影倍率の違いを実寸に換算していません。2枚目ではしきい値115で測定でき、120では左の穴が閉じず、距離を出せませんでした。</dd>
+<dt>出荷ラベル　3枚・9出力</dt>
+<dd>バーの枠は順に1つ、傾いた1つ、なし。文字の輪郭を抽出します。文字認識、バーコードの復号、規格への適合性は対象に含めていません。</dd>
+<dt>ナットのトレイ　3枚・12出力</dt>
+<dd>ナットは順に10個、12個、11個。青い4列3段のトレイと反射のあるナットを想定しています。色、仕上げ、配置の変更に対する検証は必要です。</dd></dl>
+<h3>アプリで報告を読むとき</h3>
+<p>「報告」で処理枚数と、品質を評価したかどうかを確認します。下の作例では画像を処理できましたが、品質は未評価です。「パラメーター」には調査を行った場合の候補と比較画像が残ります。</p>
+<a href="images/report.ja.jpg"><img src="images/report.ja.jpg" loading="lazy" alt="報告画面で金属部品の実行は品質未評価と表示"></a>
+</section><a class="return" href="ja.html#report">← フローの説明へ戻る</a>
+</article></main>
+<footer><div class="wrap foot">
+<a href="ja.html">LLM Agents for OpenCV 5</a>
+<a href="https://github.com/microtaro/llm-agents-for-OpenCV5/blob/main/LICENSE">Apache License 2.0</a>
+<a href="https://github.com/microtaro/llm-agents-for-OpenCV5">GitHub</a>
+<a href="media/cv5.png" download>CV5 ロゴ ↓</a>
+<div class="languages" aria-label="言語"><a class="language" href="report.html" lang="en" hreflang="en">English</a><span aria-current="page" lang="ja">日本語</span></div>
+<a href="#top">先頭へ ↑</a>
+</div></footer>
+</body>
+</html>

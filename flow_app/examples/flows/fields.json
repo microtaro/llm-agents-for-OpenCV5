@@ -1,0 +1,706 @@
+[
+  {
+    "reason": "照明むらを4行6列に分けて測定し、平均輝度、偏差、列ごとの波形を出力",
+    "plan": {
+      "text": "モノクロ画像の元の8ビット輝度（0～255）を使い、照明むらを測定する。画像の大きさは変えず、全画素を使う。以下の4つをそれぞれ別の最終出力とし、実数のまま丸めない。\n① 全画素の平均輝度は、画像全体の輝度の合計を画素数で割った値。\n② 区画ごとの符号付き偏差は、縦4行×横6列に等分した各区画の平均輝度から①を引いた値。左上から行ごとに左から右、上から下へ並べた4行×6列の数値配列。正は全体より明るく、負は暗い。\n③ 最大絶対偏差は、②の24個の偏差の絶対値のうち最大の値。\n④ 列ごとの平均輝度は、各列を上端から下端まで平均し、左端から右端まで並べた元画像の幅と同じ長さの1次元数値配列。",
+      "goal": "全8枚の元画像から全画素の平均、4行×6列の符号付き偏差、最大絶対偏差、幅と同じ長さの列平均を丸めずに得る。\n画像ごとに画素の欠落、偏差の符号、配列の向きと長さを確認する。検出も合否判定もしない。",
+      "leave_out": [],
+      "label_definitions": [
+        {
+          "attributes": [
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "全画素の平均輝度",
+              "scope": "image",
+              "type": "number"
+            }
+          ],
+          "description": "",
+          "name": "全画素の平均輝度",
+          "parent": null,
+          "scope": "image",
+          "shape": "image"
+        },
+        {
+          "attributes": [
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "最大絶対偏差",
+              "scope": "image",
+              "type": "number"
+            }
+          ],
+          "description": "",
+          "name": "最大絶対偏差",
+          "parent": null,
+          "scope": "image",
+          "shape": "image"
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "departs": [],
+      "files": {
+        "steps/grid.py": "import numpy as np\n\ndef run(sat, rows, cols):\n    height, width = sat.shape\n    y = np.arange(rows + 1) * (height - 1) // rows\n    x = np.arange(cols + 1) * (width - 1) // cols\n    corners = sat[np.ix_(y, x)].astype(np.float64)\n    sums = np.diff(np.diff(corners, axis=0), axis=1)\n    areas = np.outer(np.diff(y), np.diff(x)).astype(np.float64)\n    return {\"sums\": sums, \"areas\": areas}\n"
+      },
+      "inputs": {
+        "image": {
+          "attrs": {
+            "color_space": "gray"
+          },
+          "dtype": "u8",
+          "info": "gray_image",
+          "unit": "image"
+        }
+      },
+      "results": {
+        "全画素の平均輝度": "@2",
+        "列ごとの平均輝度": "@9",
+        "区画ごとの符号付き偏差": "@7",
+        "最大絶対偏差": "@8"
+      },
+      "sections": [
+        {
+          "assumes": [],
+          "does": "元のモノクロ画像をそのまま読み、全要素を平均する関数で全画素の輝度の合計を総画素数で割る。",
+          "expects": [
+            {
+              "max": 255,
+              "measure": "value",
+              "min": 0,
+              "on": "@2"
+            }
+          ],
+          "gives": {
+            "@2": {
+              "attrs": {
+                "array_statistic": "mean"
+              },
+              "does": "全画素の平均輝度。偏差の基準値。",
+              "dtype": "f64",
+              "info": "numeric_scalar",
+              "unit": "batch"
+            }
+          },
+          "id": "mean",
+          "keeps": [
+            "c-fd67da",
+            "c-3ef5f0",
+            "c-6abf59",
+            "c-7b3894"
+          ],
+          "name": "① 全画素の平均輝度",
+          "rules": [
+            "8ビット輝度を元の解像度で全画素使う。端まで含め、縮小や平滑化をしない。",
+            "輝度の平均は0～255の実数。4つの出力を倍精度のまま分けて渡す。"
+          ],
+          "steps": [
+            "@2"
+          ],
+          "takes": [
+            "image"
+          ],
+          "uses": []
+        },
+        {
+          "assumes": [],
+          "does": "OpenCVの積分画像で左上からの輝度の累積和を求める。元の縦横を4行と6列に分け、各区画の四隅の累積和から区画の合計を求める。区画の画素数で割り、各平均から①を引く。",
+          "expects": [],
+          "gives": {
+            "@7": {
+              "attrs": {},
+              "does": "区画平均から全画素の平均を引いた4行×6列の実数配列。",
+              "dtype": "f64",
+              "info": "numeric_array",
+              "unit": "image"
+            }
+          },
+          "id": "grid",
+          "keeps": [
+            "c-fd67da",
+            "c-3ef5f0",
+            "c-6abf59",
+            "c-55cc9e",
+            "c-441984",
+            "c-79a823"
+          ],
+          "name": "② 4行×6列の符号付き偏差",
+          "rules": [
+            "行は上から下、列は左から右。元画像の端まで重なりや抜けなく使う。",
+            "左上を起点に行ごとに並べ、4行×6列の形を保つ。全体より明るい区画を正、暗い区画を負とする。",
+            "区画の平均と差は倍精度のまま扱う。"
+          ],
+          "steps": [
+            "@3",
+            "@4",
+            "@5",
+            "@6",
+            "@7"
+          ],
+          "takes": [
+            "image",
+            "@2"
+          ],
+          "uses": []
+        },
+        {
+          "assumes": [],
+          "does": "②をOpenCVのノルム関数に渡し、無限大ノルムで全24要素の絶対値の最大を取る。",
+          "expects": [
+            {
+              "max": 255,
+              "measure": "value",
+              "min": 0,
+              "on": "@8"
+            }
+          ],
+          "gives": {
+            "@8": {
+              "attrs": {
+                "norm_kind": "inf",
+                "norm_scope": "single"
+              },
+              "does": "絶対値が最も大きい区画の偏差の大きさ。",
+              "dtype": "f64",
+              "info": "cv_array_norm",
+              "unit": "batch"
+            }
+          },
+          "id": "peak",
+          "keeps": [
+            "c-6abf59",
+            "c-0a8232"
+          ],
+          "name": "③ 最大絶対偏差",
+          "rules": [
+            "元の符号付き偏差は保持する。",
+            "明暗どちらの偏差も含み、結果は0～255の実数1個。"
+          ],
+          "steps": [
+            "@8"
+          ],
+          "takes": [
+            "@7"
+          ],
+          "uses": []
+        },
+        {
+          "assumes": [],
+          "does": "元の輝度を列ごとに上端から下端まで平均する。行方向の軸だけを集計して取り除き、左から右の順に並べる。",
+          "expects": [
+            {
+              "measure": "count",
+              "min": 1,
+              "on": "@9"
+            }
+          ],
+          "gives": {
+            "@9": {
+              "attrs": {
+                "array_statistic": "mean"
+              },
+              "does": "左端の列から右端の列まで1列1個の平均輝度。",
+              "dtype": "f64",
+              "info": "numeric_array",
+              "unit": "image"
+            }
+          },
+          "id": "columns",
+          "keeps": [
+            "c-fd67da",
+            "c-3ef5f0",
+            "c-6abf59",
+            "c-1d677c"
+          ],
+          "name": "④ 左から右への列平均",
+          "rules": [
+            "各列につき元画像の高さ分を使う。",
+            "左端と右端を含み、配列は元画像の幅と同じ長さの1次元。列平均を丸めない。"
+          ],
+          "steps": [
+            "@9"
+          ],
+          "takes": [
+            "image"
+          ],
+          "uses": []
+        }
+      ],
+      "steps": [
+        {
+          "args": {},
+          "call": "numpy/mean_all",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@2": "numpy_mean_all_dst"
+          }
+        },
+        {
+          "args": {},
+          "call": "integral/default",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@3": "integral_default_sum"
+          }
+        },
+        {
+          "args": {
+            "cols": 6,
+            "rows": 4
+          },
+          "code": "steps/grid.py:run",
+          "does": "積分画像から元画像の縦横に応じて等分点を決め、隣り合う4隅の累積和から各区画の合計と画素数を対にして返す関数が表にないため補う。",
+          "inputs": {
+            "sat": "@3"
+          },
+          "outputs": {
+            "@4": {
+              "attrs": {},
+              "does": "各区画の輝度の合計",
+              "dtype": "f64",
+              "info": "numeric_array",
+              "name": "sums",
+              "unit": "image"
+            },
+            "@5": {
+              "attrs": {},
+              "does": "各区画の画素数",
+              "dtype": "f64",
+              "info": "numeric_array",
+              "name": "areas",
+              "unit": "image"
+            }
+          }
+        },
+        {
+          "args": {},
+          "call": "numpy/arithmetic_divide_arrays",
+          "inputs": {
+            "lhs": "@4",
+            "rhs": "@5"
+          },
+          "outputs": {
+            "@6": "numpy_arithmetic_divide_arrays_dst"
+          }
+        },
+        {
+          "args": {},
+          "call": "numpy/arithmetic_subtract_array_scalar",
+          "inputs": {
+            "lhs": "@6",
+            "rhs": "@2"
+          },
+          "outputs": {
+            "@7": "numpy_arithmetic_subtract_array_scalar_dst"
+          }
+        },
+        {
+          "args": {},
+          "call": "norm/single_inf",
+          "inputs": {
+            "src1": "@7"
+          },
+          "outputs": {
+            "@8": "norm_single_inf_retval"
+          }
+        },
+        {
+          "args": {
+            "axis": 0,
+            "keepdims": false
+          },
+          "call": "numpy/mean_axes",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@9": "numpy_mean_axes_dst"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "reason": "小さな輝度差を許容し、残ったずれの向きと大きさを出力",
+    "plan": {
+      "text": "モノクロ画像の元の8ビット輝度（0～255）を使い、照明むらを測定する。画像の大きさは変えず、全画素を使う。以下の4つをそれぞれ別の最終出力とし、実数のまま丸めない。\n① 全画素の平均輝度は、画像全体の輝度の合計を画素数で割った値。\n② 区画ごとの符号付き偏差は、縦4行×横6列に等分した各区画の平均輝度から①を引き、偏差の絶対値がしきい値未満なら0、しきい値以上なら元の符号付きの値をそのまま残す。しきい値は初期値5で変更でき、＋5と−5は初期値で残る。処理後の24個を左上から行ごとに左から右、上から下へ並べた4行×6列の数値配列で表示する。正は全体より明るく、負は暗い。\n③ 最大絶対偏差は、②で表示する処理後の同じ4行×6列の配列から、24個の絶対値の最大を求める。すべて0なら0とする。\n④ 列ごとの平均輝度は、各列を上端から下端まで平均し、左端から右端まで並べた元画像の幅と同じ長さの1次元数値配列。",
+      "goal": "全8枚で元の全画素を使い、全画素の平均輝度と列ごとの平均輝度は変えず、4つの出力名と実数精度を保つ。\n絶対値が5未満の偏差だけを0にし、5以上は正負と値を保つ。4行×6列の処理後の配列を表示し、同じ配列から最大絶対偏差を求める。\nしきい値は1か所で変更できるようにし、配列の向きと長さを含めて8枚で変更前後を比較する。検出も合否判定もしない。",
+      "leave_out": [],
+      "label_definitions": [
+        {
+          "attributes": [
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "全画素の平均輝度",
+              "scope": "image",
+              "type": "number"
+            }
+          ],
+          "description": "",
+          "name": "全画素の平均輝度",
+          "parent": null,
+          "scope": "image",
+          "shape": "image"
+        },
+        {
+          "attributes": [
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "最大絶対偏差",
+              "scope": "image",
+              "type": "number"
+            }
+          ],
+          "description": "",
+          "name": "最大絶対偏差",
+          "parent": null,
+          "scope": "image",
+          "shape": "image"
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "departs": [],
+      "files": {
+        "steps/grid.py": "import numpy as np\n\ndef run(sat, rows, cols):\n    height, width = sat.shape\n    y = np.arange(rows + 1) * (height - 1) // rows\n    x = np.arange(cols + 1) * (width - 1) // cols\n    corners = sat[np.ix_(y, x)].astype(np.float64)\n    sums = np.diff(np.diff(corners, axis=0), axis=1)\n    areas = np.outer(np.diff(y), np.diff(x)).astype(np.float64)\n    return {\"sums\": sums, \"areas\": areas}\n"
+      },
+      "inputs": {
+        "image": {
+          "attrs": {
+            "color_space": "gray"
+          },
+          "dtype": "u8",
+          "info": "gray_image",
+          "unit": "image"
+        }
+      },
+      "results": {
+        "全画素の平均輝度": "@2",
+        "列ごとの平均輝度": "@9",
+        "区画ごとの符号付き偏差": "@12",
+        "最大絶対偏差": "@8"
+      },
+      "sections": [
+        {
+          "assumes": [],
+          "does": "元のモノクロ画像をそのまま読み、全要素を平均する関数で全画素の輝度の合計を総画素数で割る。",
+          "expects": [
+            {
+              "max": 255,
+              "measure": "value",
+              "min": 0,
+              "on": "@2"
+            }
+          ],
+          "gives": {
+            "@2": {
+              "attrs": {
+                "array_statistic": "mean"
+              },
+              "does": "全画素の平均輝度。偏差の基準値。",
+              "dtype": "f64",
+              "info": "numeric_scalar",
+              "unit": "batch"
+            }
+          },
+          "id": "mean",
+          "keeps": [
+            "c-fd67da",
+            "c-3ef5f0",
+            "c-6abf59",
+            "c-7b3894"
+          ],
+          "name": "① 全画素の平均輝度",
+          "rules": [
+            "8ビット輝度を元の解像度で全画素使う。端まで含め、縮小や平滑化をしない。",
+            "輝度の平均は0～255の実数。4つの出力を倍精度のまま分けて渡す。"
+          ],
+          "steps": [
+            "@2"
+          ],
+          "takes": [
+            "image"
+          ],
+          "uses": []
+        },
+        {
+          "assumes": [],
+          "does": "積分画像の四隅の差から各区画の輝度の合計を求め、画素数で割って①を引く。偏差の絶対値をしきい値（初期値5）と比較し、未満の位置だけを元の符号付き配列のコピー上で0に置き換える。結果を表示用と③に共通で渡す。",
+          "expects": [],
+          "gives": {
+            "@12": {
+              "attrs": {},
+              "does": "偏差の絶対値がしきい値未満の区画だけを0にした4行×6列の符号付き実数配列。表示と最大絶対偏差の計算で共有する。",
+              "dtype": "f64",
+              "info": "numeric_array",
+              "shape": [
+                4,
+                6
+              ],
+              "unit": "image"
+            }
+          },
+          "id": "grid",
+          "keeps": [
+            "c-fd67da",
+            "c-3ef5f0",
+            "c-6abf59",
+            "c-662e94",
+            "c-1c3f10",
+            "c-77356c",
+            "c-79a823"
+          ],
+          "name": "② 小さな偏差を0にした4行×6列の符号付き偏差",
+          "rules": [
+            "元画像の全画素を重なりや抜けなく4行×6列に等分し、左上から行ごとに左から右、上から下へ並べる。",
+            "区画平均と全体平均の差を倍精度のまま扱う。絶対値は比較にだけ使い、しきい値と等しい値も含め、しきい値以上の偏差は符号も大きさも変えない。",
+            "しきい値は「未満」を比較する関数の右辺だけで変更する。0にした区画も含めて24個を出力する。"
+          ],
+          "steps": [
+            "@3",
+            "@4",
+            "@5",
+            "@6",
+            "@7",
+            "@10",
+            "@11",
+            "@12"
+          ],
+          "takes": [
+            "image",
+            "@2"
+          ],
+          "uses": []
+        },
+        {
+          "assumes": [],
+          "does": "②で表示する処理後の4行×6列の配列をそのままOpenCVのノルム関数に渡す。無限大ノルムで24個の絶対値の最大を求める。",
+          "expects": [
+            {
+              "max": 255,
+              "measure": "value",
+              "min": 0,
+              "on": "@8"
+            }
+          ],
+          "gives": {
+            "@8": {
+              "attrs": {
+                "norm_kind": "inf",
+                "norm_scope": "single"
+              },
+              "does": "②の処理後の全24区画のうち、偏差の絶対値の最大値。",
+              "dtype": "f64",
+              "info": "cv_array_norm",
+              "unit": "batch"
+            }
+          },
+          "id": "peak",
+          "keeps": [
+            "c-6abf59",
+            "c-b7449f",
+            "c-b33696"
+          ],
+          "name": "③ 最大絶対偏差",
+          "rules": [
+            "正負の両方を含め、②と同じ配列だけを使う。しきい値の判定は②の1回だけ。",
+            "最大絶対偏差は0～255の実数1個。24区画がすべて0なら0。"
+          ],
+          "steps": [
+            "@8"
+          ],
+          "takes": [
+            "@12"
+          ],
+          "uses": []
+        },
+        {
+          "assumes": [],
+          "does": "元の輝度を列ごとに上端から下端まで平均する。行方向の軸だけを集計して取り除き、左から右の順に並べる。",
+          "expects": [
+            {
+              "measure": "count",
+              "min": 1,
+              "on": "@9"
+            }
+          ],
+          "gives": {
+            "@9": {
+              "attrs": {
+                "array_statistic": "mean"
+              },
+              "does": "左端の列から右端の列まで1列1個の平均輝度。",
+              "dtype": "f64",
+              "info": "numeric_array",
+              "unit": "image"
+            }
+          },
+          "id": "columns",
+          "keeps": [
+            "c-fd67da",
+            "c-3ef5f0",
+            "c-6abf59",
+            "c-1d677c"
+          ],
+          "name": "④ 左から右への列平均",
+          "rules": [
+            "各列につき元画像の高さ分を使う。",
+            "左端と右端を含み、配列は元画像の幅と同じ長さの1次元。列平均を丸めない。"
+          ],
+          "steps": [
+            "@9"
+          ],
+          "takes": [
+            "image"
+          ],
+          "uses": []
+        }
+      ],
+      "steps": [
+        {
+          "args": {},
+          "call": "numpy/mean_all",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@2": "numpy_mean_all_dst"
+          }
+        },
+        {
+          "args": {},
+          "call": "integral/default",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@3": "integral_default_sum"
+          }
+        },
+        {
+          "args": {
+            "cols": 6,
+            "rows": 4
+          },
+          "code": "steps/grid.py:run",
+          "does": "積分画像から元画像の縦横に応じて等分点を決め、隣り合う4隅の累積和から各区画の合計と画素数を対にして返す関数が表にないため補う。",
+          "inputs": {
+            "sat": "@3"
+          },
+          "outputs": {
+            "@4": {
+              "attrs": {},
+              "does": "各区画の輝度の合計",
+              "dtype": "f64",
+              "info": "numeric_array",
+              "name": "sums",
+              "unit": "image"
+            },
+            "@5": {
+              "attrs": {},
+              "does": "各区画の画素数",
+              "dtype": "f64",
+              "info": "numeric_array",
+              "name": "areas",
+              "unit": "image"
+            }
+          }
+        },
+        {
+          "args": {},
+          "call": "numpy/arithmetic_divide_arrays",
+          "inputs": {
+            "lhs": "@4",
+            "rhs": "@5"
+          },
+          "outputs": {
+            "@6": "numpy_arithmetic_divide_arrays_dst"
+          }
+        },
+        {
+          "args": {},
+          "call": "numpy/arithmetic_subtract_array_scalar",
+          "inputs": {
+            "lhs": "@6",
+            "rhs": "@2"
+          },
+          "outputs": {
+            "@7": "numpy_arithmetic_subtract_array_scalar_dst"
+          }
+        },
+        {
+          "args": {},
+          "call": "numpy/abs",
+          "inputs": {
+            "src": "@7"
+          },
+          "outputs": {
+            "@10": "numpy/abs.dst"
+          }
+        },
+        {
+          "args": {
+            "rhs": 5
+          },
+          "call": "numpy/compare_lt_array_literal",
+          "inputs": {
+            "lhs": "@10"
+          },
+          "outputs": {
+            "@11": "numpy_compare_lt_array_literal_dst"
+          }
+        },
+        {
+          "args": {
+            "replacement": 0
+          },
+          "call": "numpy/mask_assign_literal",
+          "inputs": {
+            "dst": "@7",
+            "mask": "@11"
+          },
+          "outputs": {
+            "@12": "numpy_mask_assign_literal_numeric_array"
+          }
+        },
+        {
+          "args": {},
+          "call": "norm/single_inf",
+          "inputs": {
+            "src1": "@12"
+          },
+          "outputs": {
+            "@8": "norm_single_inf_retval"
+          }
+        },
+        {
+          "args": {
+            "axis": 0,
+            "keepdims": false
+          },
+          "call": "numpy/mean_axes",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@9": "numpy_mean_axes_dst"
+          }
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,672 @@
+[
+  {
+    "reason": "青いひし形の外周、外接矩形、横方向の投影波形を出力",
+    "plan": {
+      "text": "青いひし形の部品を、位置や大きさが変わっても元画像全体から検出する。部品の内部を含む対象マスクを作り、同じマスクから次の3つを別々に出力する。\n① 外周エッジ画像：対象マスクに Canny(50, 150) を直接適用した元画像と同じ縦横の8ビット1チャンネル画像。背景0、輪郭255。\n② 外接矩形：対象マスクの全非ゼロ画素を囲む軸に平行な最小の矩形1個。元画像の左上を (0, 0) として [x, y, 幅, 高さ] の整数4つ、単位は画素。\n③ 横方向の投影波形：元画像の左端から右端まで、各列の対象画素数を順に並べた1次元整数配列。青い画素がない列も0を残す。全10枚ではいずれも画像は640×360画素、配列は640要素。",
+      "goal": "全10枚で青いひし形の先端まで残し、別の色や文字の混入を防ぐ。\n同じ対象マスクから元画像サイズのエッジ画像、外接矩形1個、全列の投影波形を出し、3つの結果を照合する。合否は出さない。",
+      "leave_out": [
+        "青以外の色の部品（黄色いひし形、緑の丸など）、文字、背景やパネルの枠は対象マスクに含めない。"
+      ],
+      "label_definitions": [
+        {
+          "attributes": [],
+          "description": "青いひし形の左端・上端・右端・下端に接する矩形を元画像上に1個描く。",
+          "name": "外接矩形",
+          "parent": null,
+          "scope": "image",
+          "shape": "bbox"
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "departs": [],
+      "files": {},
+      "inputs": {
+        "image": {
+          "attrs": {},
+          "dtype": "u8",
+          "info": "bgr_image",
+          "unit": "image"
+        }
+      },
+      "results": {
+        "外周エッジ画像": "@2",
+        "外接矩形": "@3",
+        "横方向の投影波形": "@5"
+      },
+      "sections": [
+        {
+          "assumes": [],
+          "does": "画像全体で inRange を使い、Bが160〜255、Gが50〜190、Rが0〜100の画素を255、残りを0にする。位置や縦横比にかかわらず、塗りつぶされた青い部分を3つの処理へ渡す。",
+          "expects": [
+            {
+              "max": 1,
+              "measure": "components",
+              "min": 1,
+              "on": "@1"
+            }
+          ],
+          "gives": {
+            "@1": {
+              "attrs": {
+                "array_comparison": "inclusive_range",
+                "segmentation": "color_range"
+              },
+              "does": "青い部品の内部と縁が255の対象マスク（640×360画素）",
+              "dtype": "u8",
+              "info": "region_mask",
+              "unit": "image"
+            }
+          },
+          "id": "blue",
+          "keeps": [
+            "c-e9d12e",
+            "c-e325df",
+            "c-78630a"
+          ],
+          "name": "青いひし形のマスクを作る",
+          "rules": [
+            "元画像の座標と大きさを保つ。",
+            "青いひし形が1つの領域になり、黄色いひし形や緑の丸、文字と背景は0になる。"
+          ],
+          "steps": [
+            "@1"
+          ],
+          "takes": [
+            "image"
+          ],
+          "uses": [
+            "separate_by_value"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "対象マスクに直接 Canny をかける。低いしきい値は50、高いしきい値は150とし、出力の画素位置と濃さを保つ。",
+          "expects": [
+            {
+              "max": 0.9999956597222223,
+              "measure": "fraction",
+              "min": 4.340277777777778e-06,
+              "on": "@2"
+            }
+          ],
+          "gives": {
+            "@2": {
+              "attrs": {},
+              "does": "元画像と同じ座標で青いひし形の外周を表す二値エッジ画像",
+              "dtype": "u8",
+              "info": "edge_map",
+              "unit": "image"
+            }
+          },
+          "id": "edge",
+          "keeps": [
+            "c-0c6ec4",
+            "c-151a22",
+            "c-fd625b"
+          ],
+          "name": "外周エッジ画像を作る",
+          "rules": [
+            "元画像と同じ640×360画素の8ビット1チャンネル。背景は0、青い部品の輪郭だけが255。",
+            "輪郭と背景の両方がある。"
+          ],
+          "steps": [
+            "@2"
+          ],
+          "takes": [
+            "@1"
+          ],
+          "uses": [
+            "find_edges"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "対象マスクを boundingRect に渡し、全非ゼロ画素の左右・上下の端に接する矩形を1個求める。",
+          "expects": [
+            {
+              "max": 4,
+              "measure": "count",
+              "min": 4,
+              "on": "@3"
+            }
+          ],
+          "gives": {
+            "@3": {
+              "attrs": {},
+              "does": "元画像における外接矩形1個の [x, y, 幅, 高さ]（画素）",
+              "info": "bbox",
+              "unit": "image"
+            }
+          },
+          "id": "box",
+          "keeps": [
+            "c-03ca95",
+            "c-8c4e0b",
+            "c-d0db55"
+          ],
+          "name": "部品全体の外接矩形を求める",
+          "rules": [
+            "元画像の左上を原点に、左端のx、上端のy、幅、高さの順で4つの整数を返す。",
+            "幅と高さには両端の画素を含める。"
+          ],
+          "steps": [
+            "@3"
+          ],
+          "takes": [
+            "@1"
+          ],
+          "uses": [
+            "measure_parts",
+            "fit_shape"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "対象マスクを0と比較し、非ゼロの画素を真にする。真を1、偽を0として縦方向に合計し（axis=0）、行の次元を残さず左から順に並べる。",
+          "expects": [
+            {
+              "max": 1,
+              "measure": "fraction",
+              "min": 0.0015625,
+              "on": "@5"
+            }
+          ],
+          "gives": {
+            "@5": {
+              "attrs": {
+                "array_statistic": "sum"
+              },
+              "does": "x=0〜639 の各列の青い画素数を並べた1次元の投影波形（画素）",
+              "dtype": "s64",
+              "info": "numeric_array",
+              "unit": "image"
+            }
+          },
+          "id": "projection",
+          "keeps": [
+            "c-03f147",
+            "c-f22428",
+            "c-fd625b"
+          ],
+          "name": "列ごとに対象画素を数える",
+          "rules": [
+            "各列を1要素に対応させ、元画像の幅と同じ640個の整数を返す。",
+            "青い部品がない列は0。配列の合計は対象マスクの非ゼロ画素数に等しい。",
+            "少なくとも1列には青い画素がある。"
+          ],
+          "steps": [
+            "@4",
+            "@5"
+          ],
+          "takes": [
+            "@1"
+          ],
+          "uses": []
+        }
+      ],
+      "steps": [
+        {
+          "args": {
+            "lowerb": [
+              160,
+              50,
+              0
+            ],
+            "upperb": [
+              255,
+              190,
+              100
+            ]
+          },
+          "call": "inRange/bgr",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@1": "p26"
+          }
+        },
+        {
+          "args": {
+            "threshold1": 50,
+            "threshold2": 150
+          },
+          "call": "Canny/image",
+          "inputs": {
+            "image": "@1"
+          },
+          "outputs": {
+            "@2": "p27"
+          }
+        },
+        {
+          "args": {},
+          "call": "boundingRect/mask",
+          "inputs": {
+            "array": "@1"
+          },
+          "outputs": {
+            "@3": "p12"
+          }
+        },
+        {
+          "args": {
+            "rhs": 0
+          },
+          "call": "numpy/compare_ne_array_literal",
+          "inputs": {
+            "lhs": "@1"
+          },
+          "outputs": {
+            "@4": "numpy_compare_ne_array_literal_dst"
+          }
+        },
+        {
+          "args": {
+            "axis": 0,
+            "keepdims": false
+          },
+          "call": "numpy/sum_axes",
+          "inputs": {
+            "src": "@4"
+          },
+          "outputs": {
+            "@5": "numpy_sum_axes_dst"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "reason": "黄色いひし形も対象に加え、2個の部品の重心を左から順に出力",
+    "plan": {
+      "text": "画像全体から、位置や大きさの変わる青と黄のひし形を1個ずつ検出し、2個の内部を含む領域の和集合を対象マスクとする。同じマスクから元画像の左上を (0, 0) として4つの結果を別々に出力する。\n① 外周エッジ画像：対象マスクに Canny(50, 150) を直接適用し、青と黄それぞれの外周を元画像と同じ大きさの8ビット1チャンネル画像に残す。背景0、輪郭255。\n② 外接矩形：対象マスクの全非ゼロ画素をまとめて囲む軸に平行な最小の矩形1個。元画像上の [x, y, 幅, 高さ] の整数4つ、単位は画素。\n③ 横方向の投影波形：元画像の左端から右端まで、各列に含まれる青と黄の画素数の合計を並べた1次元整数配列。どちらもない列には0を残す。全10枚の画像は640×360画素、配列は各640要素。\n④ 重心：青と黄の各部品を構成する全画素のx座標とy座標を別々に平均し、元画像の座標で左から順に [[x, y], [x, y]] の点列を返す。単位は画素で、小数を保持する。",
+      "goal": "全10枚で青と黄のひし形の先端まで残し、緑の丸や文字の混入を防ぐ。\n両方の外周、まとめた外接矩形1個、2個分の列ごとの画素数、左から順に並んだ重心2点を全件で照合する。合否は出さない。",
+      "leave_out": [
+        "緑の丸、文字、パネルの枠や背景など、青と黄のひし形以外は対象マスクに含めない。"
+      ],
+      "label_definitions": [
+        {
+          "attributes": [],
+          "description": "青と黄のひし形の両方をまとめて囲み、全体の左端・上端・右端・下端に接する外接矩形を元画像に1個描く。",
+          "name": "外接矩形",
+          "parent": null,
+          "scope": "image",
+          "shape": "bbox"
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "departs": [],
+      "files": {
+        "steps/order_centers.py": "def run(centers):\n    return sorted([[float(x), float(y)] for x, y in centers])\n"
+      },
+      "inputs": {
+        "image": {
+          "attrs": {
+            "frame": "camera"
+          },
+          "dtype": "u8",
+          "info": "bgr_image",
+          "unit": "image"
+        }
+      },
+      "results": {
+        "外周エッジ画像": "@2",
+        "外接矩形": "@3",
+        "横方向の投影波形": "@5",
+        "重心": "@9"
+      },
+      "sections": [
+        {
+          "assumes": [],
+          "does": "位置を限定せず、元画像全体に inRange を2回適用する。青はBGRの下限 [160,50,0]、上限 [255,190,100]、黄は下限 [0,120,170]、上限 [90,230,255] とし、bitwise_or で両方を合わせて4つの処理へ渡す。",
+          "expects": [
+            {
+              "max": 2,
+              "measure": "components",
+              "min": 2,
+              "on": "@1"
+            }
+          ],
+          "gives": {
+            "@1": {
+              "attrs": {
+                "frame": "camera"
+              },
+              "does": "元画像と同じ640×360画素の二値マスク。青と黄の和集合は255、それ以外は0。",
+              "dtype": "u8",
+              "info": "region_mask",
+              "unit": "image"
+            }
+          },
+          "id": "blue",
+          "keeps": [
+            "c-5a00a8",
+            "c-b18eb4",
+            "c-2f8ddf"
+          ],
+          "name": "青と黄のひし形のマスクを作る",
+          "rules": [
+            "青と黄のひし形を内部まで255にし、緑の丸、文字、背景は0にする。",
+            "元画像の座標と大きさを保ち、8近傍で独立した2領域を残す。"
+          ],
+          "steps": [
+            "@6",
+            "@7",
+            "@1"
+          ],
+          "takes": [
+            "image"
+          ],
+          "uses": [
+            "separate_by_value",
+            "combine_masks"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "青と黄を合わせた対象マスクに Canny(50, 150) を直接適用し、2個の外周を元画像の位置に残す。",
+          "expects": [
+            {
+              "max": 0.9999956597222223,
+              "measure": "fraction",
+              "min": 4.340277777777778e-06,
+              "on": "@2"
+            }
+          ],
+          "gives": {
+            "@2": {
+              "attrs": {},
+              "does": "元画像の座標で青と黄それぞれの外周を表す二値エッジ画像",
+              "dtype": "u8",
+              "info": "edge_map",
+              "unit": "image"
+            }
+          },
+          "id": "edge",
+          "keeps": [
+            "c-8bc771",
+            "c-151a22",
+            "c-43aebc"
+          ],
+          "name": "2個の部品の外周エッジ画像を作る",
+          "rules": [
+            "640×360画素、8ビット1チャンネル。青と黄それぞれの輪郭は255、背景は0。",
+            "2個の間に線を引かず、両方の外周を1枚に残す。"
+          ],
+          "steps": [
+            "@2"
+          ],
+          "takes": [
+            "@1"
+          ],
+          "uses": [
+            "find_edges"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "青と黄を合わせた対象マスクに boundingRect を1回適用し、全非ゼロ画素の左右・上下の端に接する矩形を1個求める。",
+          "expects": [
+            {
+              "max": 4,
+              "measure": "count",
+              "min": 4,
+              "on": "@3"
+            }
+          ],
+          "gives": {
+            "@3": {
+              "attrs": {},
+              "does": "両方をまとめて囲む1個の矩形。元画像上の [x, y, 幅, 高さ] の整数4つ（画素）。",
+              "info": "bbox",
+              "unit": "image"
+            }
+          },
+          "id": "box",
+          "keeps": [
+            "c-588acf",
+            "c-b09bf4",
+            "c-db8581"
+          ],
+          "name": "青と黄をまとめた外接矩形を求める",
+          "rules": [
+            "元画像の左上を原点に、左端のx、上端のy、幅、高さの順で4つの整数を返す。",
+            "幅と高さには両端の画素を含める。"
+          ],
+          "steps": [
+            "@3"
+          ],
+          "takes": [
+            "@1"
+          ],
+          "uses": [
+            "measure_parts",
+            "fit_shape"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "和集合のマスクを0と比較し、非ゼロの画素を1として縦方向に合計する（axis=0）。行の次元を残さず左から順に並べる。",
+          "expects": [
+            {
+              "max": 1,
+              "measure": "fraction",
+              "min": 0.0015625,
+              "on": "@5"
+            }
+          ],
+          "gives": {
+            "@5": {
+              "attrs": {
+                "array_statistic": "sum"
+              },
+              "does": "x=0〜639 の各列の青と黄の画素数の合計を並べた1次元整数配列",
+              "dtype": "s64",
+              "info": "numeric_array",
+              "unit": "image"
+            }
+          },
+          "id": "projection",
+          "keeps": [
+            "c-056d5f",
+            "c-45b8b0",
+            "c-43aebc"
+          ],
+          "name": "青と黄の画素数を列ごとに合計する",
+          "rules": [
+            "元画像の幅と同じ640個の整数。1列につき青と黄の画素数の合計を1個返す。",
+            "どちらもない列は0。全列の合計は対象マスクの非ゼロ画素数に等しい。"
+          ],
+          "steps": [
+            "@4",
+            "@5"
+          ],
+          "takes": [
+            "@1"
+          ],
+          "uses": []
+        },
+        {
+          "assumes": [],
+          "does": "合成マスクを connectedComponentsWithStats で8近傍の領域に分ける。背景を除き、各領域の画素の平均座標を取り出し、[x, y] の組を保ったままx座標の昇順に並べる。",
+          "expects": [
+            {
+              "max": 2,
+              "measure": "count",
+              "min": 2,
+              "on": "@9"
+            }
+          ],
+          "gives": {
+            "@9": {
+              "attrs": {
+                "frame": "camera"
+              },
+              "does": "元画像の左上が原点。2個の部品の重心を左から [x, y] の順で並べた点列（画素、小数を保持）。",
+              "info": "point_array",
+              "unit": "component"
+            }
+          },
+          "id": "centers",
+          "keeps": [
+            "c-4a19ca",
+            "c-9bb8a5"
+          ],
+          "name": "2個の部品の重心を左から並べる",
+          "rules": [
+            "青い部品と黄色い部品からそれぞれ1点、計2点を出力する。",
+            "元画像の左上を (0, 0) とし、色や検出順に依存せず、左から順に小数を保って返す。"
+          ],
+          "steps": [
+            "@8",
+            "@9"
+          ],
+          "takes": [
+            "@1"
+          ],
+          "uses": [
+            "measure_parts",
+            "label_parts"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "args": {
+            "lowerb": [
+              160,
+              50,
+              0
+            ],
+            "upperb": [
+              255,
+              190,
+              100
+            ]
+          },
+          "call": "inRange/bgr",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@6": "p26"
+          }
+        },
+        {
+          "args": {
+            "lowerb": [
+              0,
+              120,
+              170
+            ],
+            "upperb": [
+              90,
+              230,
+              255
+            ]
+          },
+          "call": "inRange/bgr",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@7": "p26"
+          }
+        },
+        {
+          "args": {},
+          "call": "bitwise_or/binary_regions",
+          "inputs": {
+            "src1": "@6",
+            "src2": "@7"
+          },
+          "outputs": {
+            "@1": "bitwise_or_binary_regions_dst"
+          }
+        },
+        {
+          "args": {
+            "threshold1": 50,
+            "threshold2": 150
+          },
+          "call": "Canny/image",
+          "inputs": {
+            "image": "@1"
+          },
+          "outputs": {
+            "@2": "p27"
+          }
+        },
+        {
+          "args": {},
+          "call": "boundingRect/mask",
+          "inputs": {
+            "array": "@1"
+          },
+          "outputs": {
+            "@3": "p12"
+          }
+        },
+        {
+          "args": {
+            "rhs": 0
+          },
+          "call": "numpy/compare_ne_array_literal",
+          "inputs": {
+            "lhs": "@1"
+          },
+          "outputs": {
+            "@4": "numpy_compare_ne_array_literal_dst"
+          }
+        },
+        {
+          "args": {
+            "axis": 0,
+            "keepdims": false
+          },
+          "call": "numpy/sum_axes",
+          "inputs": {
+            "src": "@4"
+          },
+          "outputs": {
+            "@5": "numpy_sum_axes_dst"
+          }
+        },
+        {
+          "args": {},
+          "call": "connectedComponentsWithStats/8",
+          "inputs": {
+            "image": "@1"
+          },
+          "outputs": {
+            "@8": "p15"
+          }
+        },
+        {
+          "args": {},
+          "code": "steps/order_centers.py:run",
+          "does": "表の並べ替え関数は列ごとに整列し、重心のxとyを組にして左から並べる関数がないため、各点の座標の組を保ってxの昇順に並べる。",
+          "inputs": {
+            "centers": "@8"
+          },
+          "outputs": {
+            "@9": {
+              "attrs": {
+                "frame": "camera"
+              },
+              "does": "元画像の左上が原点。2個の部品の重心を左から [x, y] の順で並べた点列（画素、小数を保持）。",
+              "info": "point_array",
+              "name": "points",
+              "unit": "component"
+            }
+          }
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,370 @@
+.logic-overview {
+  --logic-accent: #086b65;
+  --logic-fill: color-mix(in srgb, var(--logic-accent) 9%, var(--surface));
+  --logic-link: color-mix(in srgb, var(--logic-accent) 55%, var(--line));
+  --logic-line: color-mix(in srgb, var(--line) 70%, var(--surface));
+  container: logic / size;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--sheet);
+  font-size: var(--text-body);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .logic-overview {
+  --logic-accent: #7bd9ce;
+}
+.logic-overview button:enabled {
+  cursor: pointer;
+}
+.logic-goals {
+  flex: none;
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  gap: 1.35rem;
+  padding: 0 1.3rem;
+  background: var(--surface);
+  white-space: nowrap;
+  color: var(--muted);
+  border-bottom: 1px solid var(--logic-line);
+}
+.logic-goals span,
+.logic-wait {
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+.logic-goals button {
+  padding: 0.75rem 0.2rem 0.6rem;
+  border-bottom: 3px solid transparent;
+  font-weight: 600;
+}
+.logic-goals button:hover {
+  color: var(--logic-accent);
+}
+.logic-goals button[aria-pressed="true"] {
+  color: var(--logic-accent);
+  border-color: currentColor;
+}
+
+.logic-grid {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) clamp(24rem, 39cqw, 44rem);
+}
+.logic-diagram {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.logic-paper {
+  flex: 1;
+  min-height: 0;
+  padding: 0.6rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 0.5rem;
+  background:
+    radial-gradient(var(--logic-line) 0.65px, transparent 0.8px) 0 0 / 17px 17px,
+    var(--sheet);
+  container: paper / size;
+}
+.logic-sheet {
+  position: relative;
+  max-width: 100%;
+  margin: auto;
+}
+.logic-sheet svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.logic-sheet .active {
+  color: var(--logic-link);
+}
+.logic-sheet .focused {
+  color: var(--logic-accent);
+  stroke-width: 2.35;
+}
+.logic-sheet .quiet {
+  color: var(--logic-line);
+}
+.logic-sheet path {
+  fill: currentColor;
+}
+.logic-sheet polyline {
+  stroke: currentColor;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+.logic-sheet button {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: color-mix(in srgb, var(--logic-accent) 4%, var(--surface));
+  border: 1px solid var(--logic-link);
+  border-radius: 0.48rem;
+  padding: 0.15rem 0.42rem;
+  line-height: 1.35;
+  font-weight: 600;
+  text-align: left;
+}
+.logic-sheet button span {
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.logic-sheet .logic-end {
+  border-radius: 2rem;
+  justify-content: center;
+  text-align: center;
+  color: var(--logic-accent);
+  border-color: currentColor;
+  background: var(--logic-fill);
+}
+.logic-block b {
+  flex-shrink: 0;
+  white-space: nowrap;
+  border-right: 1px solid var(--logic-line);
+  padding-right: 0.38rem;
+}
+.logic-sheet button[data-live="false"] {
+  background: var(--hover);
+  border-color: var(--logic-line);
+  color: var(--muted);
+}
+.logic-sheet button[data-live="false"] b {
+  color: inherit;
+}
+.logic-sheet button:enabled:hover,
+.logic-sheet button[data-lit="true"] {
+  border-color: var(--logic-accent);
+  box-shadow: 0 0 0 3px var(--logic-fill);
+}
+.logic-sheet :is(.logic-block, .logic-end)[aria-pressed="true"] {
+  background: var(--logic-accent);
+  color: var(--surface);
+  border-color: var(--logic-accent);
+  box-shadow: 0 0 0 3px var(--logic-fill);
+}
+.logic-block[aria-pressed="true"] b {
+  color: inherit;
+}
+.logic-sheet text {
+  fill: var(--logic-accent);
+  font-weight: 500;
+  font-size: 12px;
+}
+@container paper (width < 735px) {
+  .logic-sheet button {
+    font-size: var(--text-small);
+    line-height: 1.18;
+    gap: 0.25rem;
+    padding: 0.1rem 0.25rem;
+  }
+  .logic-sheet button b {
+    font-size: var(--text-tiny);
+    padding-right: 0.25rem;
+  }
+}
+
+.logic-reading {
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(1.1rem, 1.9cqw, 2.3rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  border-left: 1px solid var(--logic-line);
+  overflow-wrap: anywhere;
+  container: explanation / inline-size;
+}
+.logic-intent h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: var(--text-title);
+  font-weight: 650;
+  line-height: 1.45;
+}
+.logic-intent h2 b {
+  border-radius: 0.4rem;
+  padding: 0.32rem 0.5rem;
+  background: var(--logic-accent);
+  color: var(--surface);
+  font-size: var(--text-body);
+}
+.logic-intent p,
+.logic-method p {
+  margin: 0.55rem 0 0;
+  line-height: 1.8;
+}
+.logic-crumb {
+  display: inline-flex;
+  align-items: center;
+  color: var(--logic-accent);
+  gap: 0.18rem;
+  margin: -0.3rem 0 0.55rem -0.3rem;
+  padding: 0.45rem 0;
+  font-weight: 600;
+}
+.logic-story button {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.7rem 0.5rem;
+  width: 100%;
+  line-height: 1.75;
+  text-align: left;
+  border-radius: 0.45rem;
+}
+.logic-story,
+.logic-method {
+  border-top: 1px solid var(--logic-line);
+  padding-top: 0.45rem;
+  margin-top: 1rem;
+}
+.logic-story:empty,
+.logic-method:empty {
+  display: none;
+}
+.logic-story button:is(:hover, [aria-pressed="true"]) {
+  background: var(--logic-fill);
+}
+.logic-story b,
+.logic-block b,
+.logic-intent p b {
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--logic-accent);
+}
+.logic-block[aria-pressed="true"] b,
+.logic-block[data-live="false"] b {
+  color: inherit;
+}
+.logic-pair {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 1.5rem;
+  margin-top: 1.1rem;
+}
+.logic-pair figure {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+}
+.logic-pair figcaption {
+  font-size: var(--text-small);
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.logic-raster {
+  position: relative;
+  background: #192233;
+  color: white;
+  aspect-ratio: 4/3;
+  overflow: hidden;
+  border-radius: 0.5rem;
+}
+.logic-raster > svg {
+  pointer-events: none;
+  position: absolute;
+  bottom: 0.25rem;
+  right: 0.25rem;
+  padding: 3px;
+  border-radius: 0.25rem;
+  background: #121c2cac;
+}
+.logic-empty {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--text-small);
+  text-align: center;
+}
+.logic-arrow {
+  position: absolute;
+  color: var(--muted);
+  top: calc(50% - 0.91rem);
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.logic-pair[data-large="true"] {
+  height: 100%;
+  padding: 1rem;
+  margin: 0;
+}
+.logic-pair[data-large="true"] .logic-raster {
+  aspect-ratio: auto;
+  min-height: 0;
+  flex: 1;
+}
+.logic-pair[data-large="true"] figcaption {
+  font-size: var(--text-body);
+}
+@media (orientation: portrait) {
+  .logic-pair[data-large="true"] {
+    flex-direction: column;
+  }
+  .logic-pair[data-large="true"] .logic-arrow {
+    display: none;
+  }
+}
+@container logic (width < 915px) {
+  .logic-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--chart-height, 60%) auto minmax(0, 1fr);
+  }
+  .logic-grid > .logic-divider {
+    display: grid;
+    place-items: center;
+  }
+  .logic-reading {
+    border-left: none;
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
+    align-content: start;
+    column-gap: 1.6rem;
+    padding: 1rem 1.4rem;
+  }
+  .logic-story,
+  .logic-method {
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .logic-pair {
+    margin-top: 0.6rem;
+  }
+  .logic-story button {
+    padding-block: 0.45rem;
+  }
+}
+@container logic (width < 630px) {
+  .logic-reading {
+    display: block;
+  }
+  .logic-story,
+  .logic-method {
+    margin-top: 0.75rem;
+  }
+}

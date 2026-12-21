@@ -1,0 +1,31 @@
+{
+  "link-plate": {
+    "name": "金属部品の輪郭と穴間距離",
+    "files": {
+      "flow.json": "2f682dc1acef2b617918a113a0ebaaed4301babe737a3f2bf123c702811ead5e",
+      "images/part01.png": "b6353de8ef97a4ce437cccf4b89420985e1161e5fdec07e87f7e7488c212bc2e",
+      "images/part02.png": "47229c76e7565caad81953022f23fcab9754b62f22838fdbd7b5e4d80afa7184",
+      "plan.json": "b050d262eae068f26076338841b9eed5fb068ed604fb60d2046523492c4a7ff9"
+    }
+  },
+  "shipping-label": {
+    "name": "出荷ラベルの文字輪郭とバーコード位置",
+    "files": {
+      "flow.json": "1303e2d63d3d4981c3045125bf89c78010ac338595c951f2c832c1419aae562d",
+      "images/label01.png": "27199c8ce2df58397aab9dfbbc4607f688b6260518ecd462b39d1c8509ad22ac",
+      "images/label02.png": "358f91748d08b27615899c2012c14a0a0b9ede8746433ebbb36616feb2eacee5",
+      "images/label03.png": "962c8062b5138f2e2f98ec169ef88cbf4d37d7abe7d66e5a4b520c9afb93368f",
+      "plan.json": "0923bf07fc2f8de8fa901bddfc91d639e32772ea53931e8212da6707ca567b3f"
+    }
+  },
+  "nut-tray": {
+    "name": "ナットの欠品検査",
+    "files": {
+      "flow.json": "ce0f06b385abf56ae6f4055e94ac8dc7d54d9da578e427c4863a39ab6fadd7f7",
+      "images/tray01.png": "6a5be2bca4aef1c532432d10bbc2c2e8307ffab4143b29b51edd0728d02fe3f0",
+      "images/tray02.png": "682ddc1a428a3a314b9cee4e188bba3e99469e548104c52db4e312fb2d023de8",
+      "images/tray03.png": "268c49b658c6acf7394b0377cbcf2ffb99b03dab2e7fce11ec49c9e1ad72dc5b",
+      "plan.json": "a9f2dd33d1876c949f87f20021c02edf15ab1019582c4fb92c032adab0929d3a"
+    }
+  }
+}

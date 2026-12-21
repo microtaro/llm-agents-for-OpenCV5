@@ -1,0 +1,466 @@
+[
+  {
+    "plan": {
+      "text": "濃淡画像を小領域ごとに補正し、局所コントラストの制限値は1.0とする。\n補正画像の濃淡変化から線分の始点と終点を求めて出力する。\n元画像をカラーに変換し、検出した線分を着色して描く。",
+      "goal": "薄く印刷された配線や外枠を線分として検出し、無地に線が出ないことを確かめる。",
+      "leave_out": [],
+      "label_definitions": [
+        {
+          "name": "線分",
+          "shape": "image",
+          "scope": "image",
+          "parent": null,
+          "description": "",
+          "attributes": []
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "steps": [
+        {
+          "call": "createCLAHE/default",
+          "inputs": {},
+          "args": {},
+          "outputs": {
+            "@1": "clahe_object"
+          }
+        },
+        {
+          "call": "CLAHE.setClipLimit/contrast",
+          "inputs": {
+            "self": "@1"
+          },
+          "args": {
+            "clipLimit": 1.0
+          },
+          "outputs": {
+            "@2": "CLAHE.setClipLimit/contrast/configured"
+          }
+        },
+        {
+          "call": "CLAHE.apply/gray",
+          "inputs": {
+            "self": "@2",
+            "src": "image"
+          },
+          "args": {},
+          "outputs": {
+            "@3": "clahe_gray"
+          }
+        },
+        {
+          "call": "createLineSegmentDetector/std",
+          "inputs": {},
+          "args": {
+            "scale": 0.8,
+            "sigma_scale": 0.6,
+            "quant": 2.0,
+            "ang_th": 22.5,
+            "density_th": 0.7,
+            "n_bins": 1024
+          },
+          "outputs": {
+            "@4": "createLineSegmentDetector_std_retval"
+          }
+        },
+        {
+          "call": "LineSegmentDetector.detect/default",
+          "inputs": {
+            "self": "@4",
+            "image": "@3"
+          },
+          "args": {},
+          "outputs": {
+            "@5": "LineSegmentDetector.detect/default/lines"
+          }
+        },
+        {
+          "call": "cvtColor/gray2bgr",
+          "inputs": {
+            "src": "image"
+          },
+          "args": {},
+          "outputs": {
+            "@6": "cvtColor_gray2bgr_dst"
+          }
+        },
+        {
+          "call": "LineSegmentDetector.drawSegments/default",
+          "inputs": {
+            "self": "@4",
+            "image": "@6",
+            "lines": "@5"
+          },
+          "args": {},
+          "outputs": {
+            "@7": "LineSegmentDetector.drawSegments/default/image"
+          }
+        }
+      ],
+      "inputs": {
+        "image": {
+          "info": "gray_image",
+          "unit": "image",
+          "attrs": {},
+          "dtype": "u8"
+        }
+      },
+      "results": {
+        "線分の位置": "@5",
+        "描画結果": "@7",
+        "補正画像": "@3"
+      },
+      "files": {},
+      "sections": [
+        {
+          "id": "enhance",
+          "name": "かすれた線を見やすくする",
+          "does": "濃淡画像を小領域ごとに補正し、局所コントラストの制限値は1.0とする。",
+          "takes": [
+            "image"
+          ],
+          "gives": {
+            "@3": {
+              "info": "gray_image",
+              "unit": "image",
+              "attrs": {
+                "state": "contrast_equalized"
+              },
+              "dtype": "u8",
+              "range": [
+                0,
+                255
+              ],
+              "does": "8ビットの濃淡画像"
+            }
+          },
+          "steps": [
+            "@1",
+            "@2",
+            "@3"
+          ],
+          "keeps": [
+            "c-a961c5"
+          ],
+          "rules": [
+            "濃淡画像を小領域ごとに補正し、局所コントラストの制限値は1.0とする。"
+          ],
+          "assumes": [],
+          "uses": [],
+          "expects": []
+        },
+        {
+          "id": "detect",
+          "name": "両端の位置を求める",
+          "does": "補正画像の濃淡変化から線分の始点と終点を求めて出力する。",
+          "takes": [
+            "@3"
+          ],
+          "gives": {
+            "@4": {
+              "info": "line_segment_detector",
+              "unit": "batch",
+              "attrs": {},
+              "does": "LSD の設定を保持する線分検出器"
+            },
+            "@5": {
+              "info": "line_vectors",
+              "unit": "batch",
+              "attrs": {},
+              "dtype": "f32",
+              "range": [
+                -3.4028234663852886e+38,
+                3.4028234663852886e+38
+              ],
+              "does": "検出線分の両端座標。各行は x1, y1, x2, y2。"
+            }
+          },
+          "steps": [
+            "@4",
+            "@5"
+          ],
+          "keeps": [
+            "c-46e660"
+          ],
+          "rules": [
+            "補正画像の濃淡変化から線分の始点と終点を求めて出力する。"
+          ],
+          "assumes": [],
+          "uses": [],
+          "expects": []
+        },
+        {
+          "id": "mark",
+          "name": "元の画像に描く",
+          "does": "元画像をカラーに変換し、検出した線分を着色して描く。",
+          "takes": [
+            "image",
+            "@4",
+            "@5"
+          ],
+          "gives": {
+            "@7": {
+              "info": "bgr_image",
+              "unit": "image",
+              "attrs": {},
+              "dtype": "u8",
+              "range": [
+                0,
+                255
+              ],
+              "does": "BGRの順に並んだ8ビットのカラー画像"
+            }
+          },
+          "steps": [
+            "@6",
+            "@7"
+          ],
+          "keeps": [
+            "c-02c284"
+          ],
+          "rules": [
+            "元画像をカラーに変換し、検出した線分を着色して描く。"
+          ],
+          "assumes": [],
+          "uses": [],
+          "expects": []
+        }
+      ],
+      "departs": []
+    },
+    "reason": "局所コントラストの制限値を1.0にする"
+  },
+  {
+    "plan": {
+      "text": "濃淡画像を小領域ごとに補正し、局所コントラストの制限値は8.0とする。\n補正画像の濃淡変化から線分の始点と終点を求めて出力する。\n元画像をカラーに変換し、検出した線分を着色して描く。",
+      "goal": "薄く印刷された配線や外枠を線分として検出し、無地に線が出ないことを確かめる。",
+      "leave_out": [],
+      "label_definitions": [
+        {
+          "name": "線分",
+          "shape": "image",
+          "scope": "image",
+          "parent": null,
+          "description": "",
+          "attributes": []
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "steps": [
+        {
+          "call": "createCLAHE/default",
+          "inputs": {},
+          "args": {},
+          "outputs": {
+            "@1": "clahe_object"
+          }
+        },
+        {
+          "call": "CLAHE.setClipLimit/contrast",
+          "inputs": {
+            "self": "@1"
+          },
+          "args": {
+            "clipLimit": 8.0
+          },
+          "outputs": {
+            "@2": "CLAHE.setClipLimit/contrast/configured"
+          }
+        },
+        {
+          "call": "CLAHE.apply/gray",
+          "inputs": {
+            "self": "@2",
+            "src": "image"
+          },
+          "args": {},
+          "outputs": {
+            "@3": "clahe_gray"
+          }
+        },
+        {
+          "call": "createLineSegmentDetector/std",
+          "inputs": {},
+          "args": {
+            "scale": 0.8,
+            "sigma_scale": 0.6,
+            "quant": 2.0,
+            "ang_th": 22.5,
+            "density_th": 0.7,
+            "n_bins": 1024
+          },
+          "outputs": {
+            "@4": "createLineSegmentDetector_std_retval"
+          }
+        },
+        {
+          "call": "LineSegmentDetector.detect/default",
+          "inputs": {
+            "self": "@4",
+            "image": "@3"
+          },
+          "args": {},
+          "outputs": {
+            "@5": "LineSegmentDetector.detect/default/lines"
+          }
+        },
+        {
+          "call": "cvtColor/gray2bgr",
+          "inputs": {
+            "src": "image"
+          },
+          "args": {},
+          "outputs": {
+            "@6": "cvtColor_gray2bgr_dst"
+          }
+        },
+        {
+          "call": "LineSegmentDetector.drawSegments/default",
+          "inputs": {
+            "self": "@4",
+            "image": "@6",
+            "lines": "@5"
+          },
+          "args": {},
+          "outputs": {
+            "@7": "LineSegmentDetector.drawSegments/default/image"
+          }
+        }
+      ],
+      "inputs": {
+        "image": {
+          "info": "gray_image",
+          "unit": "image",
+          "attrs": {},
+          "dtype": "u8"
+        }
+      },
+      "results": {
+        "線分の位置": "@5",
+        "描画結果": "@7",
+        "補正画像": "@3"
+      },
+      "files": {},
+      "sections": [
+        {
+          "id": "enhance",
+          "name": "かすれた線を見やすくする",
+          "does": "濃淡画像を小領域ごとに補正し、局所コントラストの制限値は8.0とする。",
+          "takes": [
+            "image"
+          ],
+          "gives": {
+            "@3": {
+              "info": "gray_image",
+              "unit": "image",
+              "attrs": {
+                "state": "contrast_equalized"
+              },
+              "dtype": "u8",
+              "range": [
+                0,
+                255
+              ],
+              "does": "8ビットの濃淡画像"
+            }
+          },
+          "steps": [
+            "@1",
+            "@2",
+            "@3"
+          ],
+          "keeps": [
+            "c-d86ff4"
+          ],
+          "rules": [
+            "濃淡画像を小領域ごとに補正し、局所コントラストの制限値は8.0とする。"
+          ],
+          "assumes": [],
+          "uses": [],
+          "expects": []
+        },
+        {
+          "id": "detect",
+          "name": "両端の位置を求める",
+          "does": "補正画像の濃淡変化から線分の始点と終点を求めて出力する。",
+          "takes": [
+            "@3"
+          ],
+          "gives": {
+            "@4": {
+              "info": "line_segment_detector",
+              "unit": "batch",
+              "attrs": {},
+              "does": "LSD の設定を保持する線分検出器"
+            },
+            "@5": {
+              "info": "line_vectors",
+              "unit": "batch",
+              "attrs": {},
+              "dtype": "f32",
+              "range": [
+                -3.4028234663852886e+38,
+                3.4028234663852886e+38
+              ],
+              "does": "検出線分の両端座標。各行は x1, y1, x2, y2。"
+            }
+          },
+          "steps": [
+            "@4",
+            "@5"
+          ],
+          "keeps": [
+            "c-46e660"
+          ],
+          "rules": [
+            "補正画像の濃淡変化から線分の始点と終点を求めて出力する。"
+          ],
+          "assumes": [],
+          "uses": [],
+          "expects": []
+        },
+        {
+          "id": "mark",
+          "name": "元の画像に描く",
+          "does": "元画像をカラーに変換し、検出した線分を着色して描く。",
+          "takes": [
+            "image",
+            "@4",
+            "@5"
+          ],
+          "gives": {
+            "@7": {
+              "info": "bgr_image",
+              "unit": "image",
+              "attrs": {},
+              "dtype": "u8",
+              "range": [
+                0,
+                255
+              ],
+              "does": "BGRの順に並んだ8ビットのカラー画像"
+            }
+          },
+          "steps": [
+            "@6",
+            "@7"
+          ],
+          "keeps": [
+            "c-02c284"
+          ],
+          "rules": [
+            "元画像をカラーに変換し、検出した線分を着色して描く。"
+          ],
+          "assumes": [],
+          "uses": [],
+          "expects": []
+        }
+      ],
+      "departs": []
+    },
+    "reason": "局所コントラストの制限値を8.0にする"
+  }
+]

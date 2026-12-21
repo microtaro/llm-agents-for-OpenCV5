@@ -1,0 +1,594 @@
+[
+  {
+    "plan": {
+      "text": "横に並んだ濃淡画像を等幅に分け、左を移動前、右を移動後とする。\nFarneback法で移動前の各画素がどこへ移ったかを推定する。\n右と下を正とし、水平変位と垂直変位を画素単位でそれぞれ出力する。\n同じ画素の水平変位と垂直変位から移動距離を計算して出力する。",
+      "goal": "各部品の中央と縁で推定した変位を比較する。ファイル名の2つの数はAの正解で、Bは正負が逆。背景が静止していることも見る。",
+      "leave_out": [],
+      "label_definitions": [
+        {
+          "name": "変位",
+          "shape": "image",
+          "scope": "image",
+          "parent": null,
+          "description": "",
+          "attributes": [
+            {
+              "name": "水平変位",
+              "type": "number",
+              "scope": "image",
+              "description": "",
+              "choices": null,
+              "defined_by": "plan"
+            },
+            {
+              "name": "垂直変位",
+              "type": "number",
+              "scope": "image",
+              "description": "",
+              "choices": null,
+              "defined_by": "plan"
+            }
+          ]
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "steps": [
+        {
+          "call": "split_pair/default",
+          "inputs": {
+            "image": "image"
+          },
+          "args": {},
+          "outputs": {
+            "@1": "split_pair/default/first",
+            "@2": "split_pair/default/second"
+          }
+        },
+        {
+          "call": "FarnebackOpticalFlow.create/default",
+          "inputs": {},
+          "args": {},
+          "outputs": {
+            "@3": "FarnebackOpticalFlow.create/default/retval"
+          }
+        },
+        {
+          "call": "DenseOpticalFlow.calc/FarnebackOpticalFlow",
+          "inputs": {
+            "I0": "@1",
+            "I1": "@2",
+            "self": "@3"
+          },
+          "args": {},
+          "outputs": {
+            "@4": "DenseOpticalFlow.calc/FarnebackOpticalFlow/flow"
+          }
+        },
+        {
+          "call": "extractChannel/flow_x",
+          "inputs": {
+            "src": "@4"
+          },
+          "args": {},
+          "outputs": {
+            "@5": "extractChannel/flow_x/dst"
+          }
+        },
+        {
+          "call": "extractChannel/flow_y",
+          "inputs": {
+            "src": "@4"
+          },
+          "args": {},
+          "outputs": {
+            "@6": "extractChannel/flow_y/dst"
+          }
+        },
+        {
+          "call": "magnitude/flow",
+          "inputs": {
+            "x": "@5",
+            "y": "@6"
+          },
+          "args": {},
+          "outputs": {
+            "@7": "magnitude/flow/magnitude"
+          }
+        }
+      ],
+      "inputs": {
+        "image": {
+          "info": "gray_image",
+          "unit": "image",
+          "attrs": {},
+          "dtype": "u8"
+        }
+      },
+      "results": {
+        "水平変位": "@5",
+        "垂直変位": "@6",
+        "移動距離": "@7"
+      },
+      "files": {},
+      "sections": [
+        {
+          "id": "pair",
+          "name": "移動前と移動後に分ける",
+          "does": "横に並んだ濃淡画像を等幅に分け、左を移動前、右を移動後とする。",
+          "takes": [
+            "image"
+          ],
+          "gives": {
+            "@1": {
+              "info": "gray_image",
+              "unit": "image",
+              "attrs": {
+                "frame": "image1"
+              },
+              "dtype": "u8",
+              "range": [
+                0,
+                255
+              ],
+              "does": "8ビットの濃淡画像"
+            },
+            "@2": {
+              "info": "gray_image",
+              "unit": "image",
+              "attrs": {
+                "frame": "image2"
+              },
+              "dtype": "u8",
+              "range": [
+                0,
+                255
+              ],
+              "does": "8ビットの濃淡画像"
+            }
+          },
+          "steps": [
+            "@1",
+            "@2"
+          ],
+          "keeps": [
+            "c-5e6c46"
+          ],
+          "rules": [
+            "横に並んだ濃淡画像を等幅に分け、左を移動前、右を移動後とする。"
+          ],
+          "assumes": [],
+          "uses": [],
+          "expects": []
+        },
+        {
+          "id": "motion",
+          "name": "各画素の動きを求める",
+          "does": "Farneback法で移動前の各画素がどこへ移ったかを推定する。",
+          "takes": [
+            "@1",
+            "@2"
+          ],
+          "gives": {
+            "@4": {
+              "info": "optical_flow_field",
+              "unit": "image",
+              "attrs": {
+                "length_unit": "px"
+              },
+              "dtype": "f32",
+              "range": [
+                -3.4028234663852886e+38,
+                3.4028234663852886e+38
+              ],
+              "does": "元画像の各画素から次画像への水平・垂直変位"
+            }
+          },
+          "steps": [
+            "@3",
+            "@4"
+          ],
+          "keeps": [
+            "c-809d43"
+          ],
+          "rules": [
+            "Farneback法で移動前の各画素がどこへ移ったかを推定する。"
+          ],
+          "assumes": [],
+          "uses": [
+            "track_motion"
+          ],
+          "expects": []
+        },
+        {
+          "id": "components",
+          "name": "水平方向と垂直方向に分ける",
+          "does": "右と下を正とし、水平変位と垂直変位を画素単位でそれぞれ出力する。",
+          "takes": [
+            "@4"
+          ],
+          "gives": {
+            "@5": {
+              "info": "movement_x",
+              "unit": "image",
+              "attrs": {
+                "length_unit": "px"
+              },
+              "dtype": "f32",
+              "range": [
+                -3.4028234663852886e+38,
+                3.4028234663852886e+38
+              ],
+              "does": "水平方向の変位。単位は画素。"
+            },
+            "@6": {
+              "info": "movement_y",
+              "unit": "image",
+              "attrs": {
+                "length_unit": "px"
+              },
+              "dtype": "f32",
+              "range": [
+                -3.4028234663852886e+38,
+                3.4028234663852886e+38
+              ],
+              "does": "垂直方向の変位。単位は画素。"
+            }
+          },
+          "steps": [
+            "@5",
+            "@6"
+          ],
+          "keeps": [
+            "c-e738a4"
+          ],
+          "rules": [
+            "右と下を正とし、水平変位と垂直変位を画素単位でそれぞれ出力する。"
+          ],
+          "assumes": [],
+          "uses": [
+            "track_motion"
+          ],
+          "expects": []
+        },
+        {
+          "id": "length",
+          "name": "動いた距離を求める",
+          "does": "同じ画素の水平変位と垂直変位から移動距離を計算して出力する。",
+          "takes": [
+            "@5",
+            "@6"
+          ],
+          "gives": {
+            "@7": {
+              "info": "movement_magnitude",
+              "unit": "image",
+              "attrs": {
+                "length_unit": "px"
+              },
+              "dtype": "f32",
+              "range": [
+                -3.4028234663852886e+38,
+                3.4028234663852886e+38
+              ],
+              "does": "各画素の移動量。水平・垂直成分の二乗和の平方根。"
+            }
+          },
+          "steps": [
+            "@7"
+          ],
+          "keeps": [
+            "c-ede2a6"
+          ],
+          "rules": [
+            "同じ画素の水平変位と垂直変位から移動距離を計算して出力する。"
+          ],
+          "assumes": [],
+          "uses": [
+            "track_motion"
+          ],
+          "expects": []
+        }
+      ],
+      "departs": []
+    },
+    "reason": "Farneback法で2枚の間の動きの分布を推定"
+  },
+  {
+    "plan": {
+      "text": "横に並んだ濃淡画像を等幅に分け、左を移動前、右を移動後とする。\nDIS法で移動前の各画素がどこへ移ったかを推定する。\n右と下を正とし、水平変位と垂直変位を画素単位でそれぞれ出力する。\n同じ画素の水平変位と垂直変位から移動距離を計算して出力する。",
+      "goal": "各部品の中央と縁で推定した変位を比較する。ファイル名の2つの数はAの正解で、Bは正負が逆。背景が静止していることも見る。",
+      "leave_out": [],
+      "label_definitions": [
+        {
+          "name": "変位",
+          "shape": "image",
+          "scope": "image",
+          "parent": null,
+          "description": "",
+          "attributes": [
+            {
+              "name": "水平変位",
+              "type": "number",
+              "scope": "image",
+              "description": "",
+              "choices": null,
+              "defined_by": "plan"
+            },
+            {
+              "name": "垂直変位",
+              "type": "number",
+              "scope": "image",
+              "description": "",
+              "choices": null,
+              "defined_by": "plan"
+            }
+          ]
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "steps": [
+        {
+          "call": "split_pair/default",
+          "inputs": {
+            "image": "image"
+          },
+          "args": {},
+          "outputs": {
+            "@1": "split_pair/default/first",
+            "@2": "split_pair/default/second"
+          }
+        },
+        {
+          "call": "DISOpticalFlow.create/default",
+          "inputs": {},
+          "args": {},
+          "outputs": {
+            "@3": "DISOpticalFlow.create/default/retval"
+          }
+        },
+        {
+          "call": "DenseOpticalFlow.calc/DISOpticalFlow",
+          "inputs": {
+            "I0": "@1",
+            "I1": "@2",
+            "self": "@3"
+          },
+          "args": {},
+          "outputs": {
+            "@4": "DenseOpticalFlow.calc/DISOpticalFlow/flow"
+          }
+        },
+        {
+          "call": "extractChannel/flow_x",
+          "inputs": {
+            "src": "@4"
+          },
+          "args": {},
+          "outputs": {
+            "@5": "extractChannel/flow_x/dst"
+          }
+        },
+        {
+          "call": "extractChannel/flow_y",
+          "inputs": {
+            "src": "@4"
+          },
+          "args": {},
+          "outputs": {
+            "@6": "extractChannel/flow_y/dst"
+          }
+        },
+        {
+          "call": "magnitude/flow",
+          "inputs": {
+            "x": "@5",
+            "y": "@6"
+          },
+          "args": {},
+          "outputs": {
+            "@7": "magnitude/flow/magnitude"
+          }
+        }
+      ],
+      "inputs": {
+        "image": {
+          "info": "gray_image",
+          "unit": "image",
+          "attrs": {},
+          "dtype": "u8"
+        }
+      },
+      "results": {
+        "水平変位": "@5",
+        "垂直変位": "@6",
+        "移動距離": "@7"
+      },
+      "files": {},
+      "sections": [
+        {
+          "id": "pair",
+          "name": "移動前と移動後に分ける",
+          "does": "横に並んだ濃淡画像を等幅に分け、左を移動前、右を移動後とする。",
+          "takes": [
+            "image"
+          ],
+          "gives": {
+            "@1": {
+              "info": "gray_image",
+              "unit": "image",
+              "attrs": {
+                "frame": "image1"
+              },
+              "dtype": "u8",
+              "range": [
+                0,
+                255
+              ],
+              "does": "8ビットの濃淡画像"
+            },
+            "@2": {
+              "info": "gray_image",
+              "unit": "image",
+              "attrs": {
+                "frame": "image2"
+              },
+              "dtype": "u8",
+              "range": [
+                0,
+                255
+              ],
+              "does": "8ビットの濃淡画像"
+            }
+          },
+          "steps": [
+            "@1",
+            "@2"
+          ],
+          "keeps": [
+            "c-5e6c46"
+          ],
+          "rules": [
+            "横に並んだ濃淡画像を等幅に分け、左を移動前、右を移動後とする。"
+          ],
+          "assumes": [],
+          "uses": [],
+          "expects": []
+        },
+        {
+          "id": "motion",
+          "name": "各画素の動きを求める",
+          "does": "DIS法で移動前の各画素がどこへ移ったかを推定する。",
+          "takes": [
+            "@1",
+            "@2"
+          ],
+          "gives": {
+            "@4": {
+              "info": "optical_flow_field",
+              "unit": "image",
+              "attrs": {
+                "length_unit": "px"
+              },
+              "dtype": "f32",
+              "range": [
+                -3.4028234663852886e+38,
+                3.4028234663852886e+38
+              ],
+              "does": "元画像の各画素から次画像への水平・垂直変位"
+            }
+          },
+          "steps": [
+            "@3",
+            "@4"
+          ],
+          "keeps": [
+            "c-6e64d4"
+          ],
+          "rules": [
+            "DIS法で移動前の各画素がどこへ移ったかを推定する。"
+          ],
+          "assumes": [],
+          "uses": [
+            "track_motion"
+          ],
+          "expects": []
+        },
+        {
+          "id": "components",
+          "name": "水平方向と垂直方向に分ける",
+          "does": "右と下を正とし、水平変位と垂直変位を画素単位でそれぞれ出力する。",
+          "takes": [
+            "@4"
+          ],
+          "gives": {
+            "@5": {
+              "info": "movement_x",
+              "unit": "image",
+              "attrs": {
+                "length_unit": "px"
+              },
+              "dtype": "f32",
+              "range": [
+                -3.4028234663852886e+38,
+                3.4028234663852886e+38
+              ],
+              "does": "水平方向の変位。単位は画素。"
+            },
+            "@6": {
+              "info": "movement_y",
+              "unit": "image",
+              "attrs": {
+                "length_unit": "px"
+              },
+              "dtype": "f32",
+              "range": [
+                -3.4028234663852886e+38,
+                3.4028234663852886e+38
+              ],
+              "does": "垂直方向の変位。単位は画素。"
+            }
+          },
+          "steps": [
+            "@5",
+            "@6"
+          ],
+          "keeps": [
+            "c-e738a4"
+          ],
+          "rules": [
+            "右と下を正とし、水平変位と垂直変位を画素単位でそれぞれ出力する。"
+          ],
+          "assumes": [],
+          "uses": [
+            "track_motion"
+          ],
+          "expects": []
+        },
+        {
+          "id": "length",
+          "name": "動いた距離を求める",
+          "does": "同じ画素の水平変位と垂直変位から移動距離を計算して出力する。",
+          "takes": [
+            "@5",
+            "@6"
+          ],
+          "gives": {
+            "@7": {
+              "info": "movement_magnitude",
+              "unit": "image",
+              "attrs": {
+                "length_unit": "px"
+              },
+              "dtype": "f32",
+              "range": [
+                -3.4028234663852886e+38,
+                3.4028234663852886e+38
+              ],
+              "does": "各画素の移動量。水平・垂直成分の二乗和の平方根。"
+            }
+          },
+          "steps": [
+            "@7"
+          ],
+          "keeps": [
+            "c-ede2a6"
+          ],
+          "rules": [
+            "同じ画素の水平変位と垂直変位から移動距離を計算して出力する。"
+          ],
+          "assumes": [],
+          "uses": [
+            "track_motion"
+          ],
+          "expects": []
+        }
+      ],
+      "departs": []
+    },
+    "reason": "DIS法で2枚の間の動きの分布を推定"
+  }
+]

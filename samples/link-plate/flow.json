@@ -1,0 +1,331 @@
+{
+  "inputs": {
+    "image": {
+      "info": "bgr_image",
+      "unit": "image",
+      "dtype": "u8",
+      "attrs": {
+        "color_space": "bgr",
+        "frame": "camera"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "cvtColor/bgr2gray",
+      "inputs": {
+        "src": "image"
+      },
+      "outputs": {
+        "@gray": "p19"
+      },
+      "args": {}
+    },
+    {
+      "call": "GaussianBlur/default",
+      "inputs": {
+        "src": "@gray"
+      },
+      "outputs": {
+        "@smoothed": "GaussianBlur_default_gray_image"
+      },
+      "args": {
+        "ksize": [
+          7,
+          7
+        ],
+        "sigmaX": 1.5,
+        "sigmaY": 1.5
+      }
+    },
+    {
+      "call": "threshold/binary",
+      "inputs": {
+        "src": "@smoothed"
+      },
+      "outputs": {
+        "@bright": "p20"
+      },
+      "args": {
+        "thresh": 85
+      }
+    },
+    {
+      "call": "getStructuringElement/ellipse",
+      "inputs": {},
+      "outputs": {
+        "@solidK": "getStructuringElement_ellipse_retval"
+      },
+      "args": {
+        "ksize": [
+          13,
+          13
+        ]
+      }
+    },
+    {
+      "call": "morphologyEx/close",
+      "inputs": {
+        "src": "@bright",
+        "kernel": "@solidK"
+      },
+      "outputs": {
+        "@solid": "morphologyEx_close_mask"
+      },
+      "args": {}
+    },
+    {
+      "call": "getStructuringElement/ellipse",
+      "inputs": {},
+      "outputs": {
+        "@profileK": "getStructuringElement_ellipse_retval"
+      },
+      "args": {
+        "ksize": [
+          9,
+          9
+        ]
+      }
+    },
+    {
+      "call": "morphologyEx/open",
+      "inputs": {
+        "src": "@solid",
+        "kernel": "@profileK"
+      },
+      "outputs": {
+        "@profile": "morphologyEx_open_mask"
+      },
+      "args": {}
+    },
+    {
+      "call": "Canny/image",
+      "inputs": {
+        "image": "@profile"
+      },
+      "outputs": {
+        "@edges": "p27"
+      },
+      "args": {
+        "threshold1": 50,
+        "threshold2": 150
+      }
+    },
+    {
+      "call": "bitwise_not/binary_region",
+      "inputs": {
+        "src": "@profile"
+      },
+      "outputs": {
+        "@void": "bitwise_not_binary_region_dst"
+      },
+      "args": {}
+    },
+    {
+      "call": "connectedComponentsWithStats/8",
+      "inputs": {
+        "image": "@void"
+      },
+      "outputs": {
+        "@labels": "p16"
+      },
+      "args": {}
+    },
+    {
+      "code": "steps/gauge.py:run",
+      "inputs": {
+        "labels": "@labels",
+        "image": "image"
+      },
+      "outputs": {
+        "@marked": {
+          "info": "bgr_image",
+          "unit": "image",
+          "attrs": {
+            "frame": "camera"
+          },
+          "name": "marked",
+          "does": "元画像上の中心線",
+          "dtype": "u8"
+        },
+        "@pitch": {
+          "info": "floating_array",
+          "unit": "image",
+          "attrs": {},
+          "name": "pitch",
+          "does": "画素単位の距離",
+          "dtype": "f64"
+        },
+        "@angle": {
+          "info": "floating_array",
+          "unit": "image",
+          "attrs": {},
+          "name": "angle",
+          "does": "時計回りを正とした角度",
+          "dtype": "f64"
+        },
+        "@centers": {
+          "info": "floating_array",
+          "unit": "image",
+          "attrs": {},
+          "name": "centers",
+          "does": "左の中心の横・縦座標、右の中心の横・縦座標（px）",
+          "dtype": "f64"
+        }
+      },
+      "does": "丸穴2つの重心から中心線を引き、長さと角度を求めます。",
+      "args": {
+        "roundness": 0.77,
+        "min_area": 8000
+      }
+    }
+  ],
+  "results": {
+    "輪郭画像": "@edges",
+    "中心線": "@marked",
+    "穴間距離（px）": "@pitch",
+    "傾き（度）": "@angle",
+    "丸穴の中心座標": "@centers"
+  },
+  "sections": [
+    {
+      "id": "segment",
+      "name": "ベルトと金属部品を分ける",
+      "steps": [
+        "@gray",
+        "@smoothed",
+        "@bright",
+        "@solidK",
+        "@solid",
+        "@profileK",
+        "@profile"
+      ],
+      "does": "ベルトの細かい凹凸をぼかしてから二値化します。金属部分の小穴を埋め、ベルト上の孤立点を消します。",
+      "keeps": [
+        "c-3db29b"
+      ],
+      "rules": [],
+      "assumes": [],
+      "expects": [],
+      "takes": [
+        "image"
+      ],
+      "gives": {
+        "@profile": {
+          "info": "region_mask",
+          "unit": "image",
+          "attrs": {
+            "frame": "camera",
+            "polarity": "bright_objects",
+            "segmentation": "fixed",
+            "threshold_method": "fixed",
+            "threshold_operation": "binary",
+            "morphology": "small_foreground_removed"
+          },
+          "dtype": "u8",
+          "does": "金属部品のマスク"
+        }
+      }
+    },
+    {
+      "id": "boundary",
+      "name": "外周と穴の輪郭を取る",
+      "steps": [
+        "@edges"
+      ],
+      "does": "部品のマスクに Canny を適用し、表面の加工筋を避けて境界を取り出します。",
+      "keeps": [
+        "c-29f3fe",
+        "c-0ba915"
+      ],
+      "rules": [],
+      "assumes": [],
+      "expects": [],
+      "takes": [
+        "@profile"
+      ],
+      "gives": {
+        "@edges": {
+          "info": "edge_map",
+          "unit": "image",
+          "attrs": {
+            "frame": "camera",
+            "polarity": "bright_objects",
+            "segmentation": "fixed"
+          },
+          "dtype": "u8",
+          "does": "外周、丸穴2つ、長穴1つを白線で表した二値画像。",
+          "role": "final"
+        }
+      }
+    },
+    {
+      "id": "holes",
+      "name": "丸穴の中心を測る",
+      "steps": [
+        "@void",
+        "@labels",
+        "@marked",
+        "@pitch",
+        "@angle",
+        "@centers"
+      ],
+      "does": "背景を連結成分に分け、画像の端に触れる領域を除外します。縦横比で丸穴と長穴を区別します。",
+      "keeps": [
+        "c-f218b8",
+        "c-57406f",
+        "c-e35565",
+        "c-28ac11",
+        "c-749e1c",
+        "c-93acb6"
+      ],
+      "rules": [],
+      "assumes": [],
+      "expects": [],
+      "takes": [
+        "@profile",
+        "image"
+      ],
+      "gives": {
+        "@marked": {
+          "info": "bgr_image",
+          "unit": "image",
+          "attrs": {
+            "frame": "camera"
+          },
+          "dtype": "u8",
+          "does": "元画像上の中心線",
+          "role": "display"
+        },
+        "@pitch": {
+          "info": "floating_array",
+          "unit": "image",
+          "attrs": {},
+          "dtype": "f64",
+          "does": "画素単位の距離",
+          "role": "final"
+        },
+        "@angle": {
+          "info": "floating_array",
+          "unit": "image",
+          "attrs": {},
+          "dtype": "f64",
+          "does": "時計回りを正とした角度",
+          "role": "final"
+        },
+        "@centers": {
+          "info": "floating_array",
+          "unit": "image",
+          "attrs": {},
+          "dtype": "f64",
+          "does": "左の中心の横・縦座標、右の中心の横・縦座標（px）",
+          "role": "final"
+        }
+      }
+    }
+  ],
+  "files": {
+    "steps/gauge.py": "import numpy as np\nimport cv2 as cv\ndef run(labels, image, roundness, min_area):\n    marked=image.copy()\n    ids=np.unique(labels)\n    holes=[]\n    for i in ids:\n        if i==0: continue\n        yy,xx=np.nonzero(labels==i)\n        if xx.size<min_area or xx.min()==0 or yy.min()==0 or xx.max()>=labels.shape[1]-1 or yy.max()>=labels.shape[0]-1:\n            continue\n        ww,hh=np.ptp(xx)+1,np.ptp(yy)+1\n        if min(ww,hh)/max(ww,hh)<roundness: continue\n        holes.append((float(xx.mean()),float(yy.mean())))\n    if len(holes)!=2: raise ValueError(\"Need two enclosed round holes for the pitch\")\n    holes.sort()\n    (ax,ay),(bx,by)=holes\n    pitch=float(np.hypot(bx-ax,by-ay))\n    angle=float(np.rad2deg(np.arctan2(by-ay,bx-ax)))\n    a,b=[tuple(int(round(v)) for v in pt) for pt in holes]\n    cv.line(marked,a,b,(38,209,248),3,cv.LINE_AA)\n    for p in (a,b):\n        cv.circle(marked,p,18,(38,209,248),3,cv.LINE_AA)\n        cv.drawMarker(marked,p,(38,209,248),cv.MARKER_CROSS,46,3,cv.LINE_AA)\n    return dict(marked=marked,pitch=np.array([pitch]),angle=np.array([angle]),centers=np.array([ax,ay,bx,by]))\n"
+  },
+  "departs": []
+}

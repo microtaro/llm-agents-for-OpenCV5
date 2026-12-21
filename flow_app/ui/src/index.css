@@ -1,0 +1,296 @@
+@import "tailwindcss" source(".");
+@import "tw-animate-css";
+
+@theme inline {
+
+  --text-tiny: calc(10rem / 14);
+  --text-note: calc(11rem / 14);
+  --text-small: calc(12rem / 14);
+  --text-body: calc(13rem / 14);
+  --text-lead: 1rem;
+  --text-heading: calc(15rem / 14);
+  --text-large: calc(16rem / 14);
+  --text-title: calc(17rem / 14);
+  --color-background: var(--table);
+  --color-foreground: var(--ink);
+  --color-card: var(--sheet);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--sheet);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--action);
+  --color-primary-foreground: var(--action-ink);
+  --color-secondary: var(--surface);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--table);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--failed);
+  --color-destructive-foreground: var(--action-ink);
+  --color-border: var(--line);
+  --color-input: var(--line);
+  --color-ring: var(--action);
+  --color-table: var(--table);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-line: var(--line);
+  --color-action: var(--action);
+  --color-unprocessed: var(--unprocessed);
+  --color-processing: var(--processing);
+  --color-annotated: var(--annotated);
+  --color-here: var(--here);
+  --color-here-ink: var(--here-ink);
+  --color-failed: var(--failed);
+  --color-surface: var(--surface);
+  --color-selected: var(--selected);
+  --color-draft: var(--draft);
+  --color-hover: var(--hover);
+  --color-answer: var(--answer);
+  --color-added: var(--added);
+  --color-run-line: var(--run-line);
+  --color-track: var(--track);
+  --color-backdrop: var(--backdrop);
+  --color-processing-ink: var(--processing-ink);
+  --color-annotated-ink: var(--annotated-ink);
+  --color-action-hover: var(--action-hover);
+  --color-failed-hover: var(--failed-hover);
+  --color-selected-ink: var(--selected-ink);
+  --color-overlay: var(--overlay);
+  --color-fill-ink: var(--fill-ink);
+  --color-bright-fill-ink: var(--bright-fill-ink);
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --font-sans: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+}
+
+:root {
+
+  --stage-bar: 0px;
+
+  --gallery-head: 0px;
+  --table: #e4e7eb;
+  --sheet: #fafbfc;
+  --ink: #1e2632;
+
+  --muted: #5c6776;
+  --line: #c9cfd6;
+
+  --action: #5b3fd6;
+  --action-ink: #ffffff;
+  --unprocessed: #9aa3ae;
+  --processing: #c98a0c;
+  --annotated: #23845a;
+
+  --here: #0097a7;
+  --here-ink: #ffffff;
+  --failed: #c0392b;
+
+  --surface: #ffffff;
+
+  --selected: #ece8fb;
+
+  --draft: #fff8e8;
+  --hover: #f2f4f7;
+
+  --answer: #eef1f5;
+
+  --accent: #eceff3;
+
+  --added: #d9f2e3;
+  --run-line: #a9b3c0;
+  --track: #e3e7ee;
+
+  --backdrop: #1e2632;
+  --processing-ink: #8a5c00;
+
+  --annotated-ink: #1a6b47;
+  --action-hover: #4a31b8;
+  --failed-hover: #a5301f;
+
+  --selected-ink: #3b2a96;
+
+  --overlay: rgba(250, 251, 252, 0.92);
+
+  --fill-ink: #ffffff;
+  --bright-fill-ink: #1e2632;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --table: #1a2029;
+  --sheet: #212833;
+  --ink: #e3e8ef;
+  --muted: #9aa6b5;
+  --line: #3b4554;
+  --action: #7b6cf0;
+  --action-ink: #ffffff;
+  --unprocessed: #6d7785;
+  --processing: #e0a43c;
+  --annotated: #43b07f;
+  --here: #4dd0e1;
+  --here-ink: #141a22;
+  --failed: #e5675a;
+  --surface: #29313d;
+  --selected: #37325a;
+  --draft: #3a3120;
+  --hover: #2c3542;
+  --answer: #262e3a;
+  --accent: #2b3441;
+  --added: #1f4030;
+  --run-line: #56637a;
+  --track: #333c49;
+  --backdrop: #0f1319;
+  --processing-ink: #f0c070;
+  --annotated-ink: #6fd3a3;
+  --action-hover: #6a5bd8;
+  --failed-hover: #c95144;
+  --selected-ink: #dbe3ee;
+  --overlay: rgba(33, 40, 51, 0.92);
+  --fill-ink: #141a22;
+  --bright-fill-ink: #141a22;
+  color-scheme: dark;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    font-size: 14px;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"] {
+    accent-color: var(--action);
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+    margin: 0;
+    line-height: 1.6;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+  }
+}
+
+.flow-card .truncate {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+
+[data-flow-chosen] {
+  outline: 3px solid var(--action);
+  outline-offset: -2px;
+  box-shadow: 0 0 0 2px white;
+}
+path[data-flow-chosen] {
+  outline: none;
+  stroke: var(--action) !important;
+  stroke-width: 4px !important;
+}
+
+.attach-row {
+  container: chat-attach / inline-size;
+}
+.attach-row .attach-toggle {
+  display: none;
+}
+@container chat-attach (width < 310px) {
+  .attach-row .attach-toggle {
+    display: inline-flex;
+  }
+  .attach-label,
+  .attach-items[data-expanded="false"] {
+    display: none;
+  }
+  .attach-items[data-expanded="true"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    width: 100%;
+  }
+}
+
+.dataset-location > div {
+  max-width: 100%;
+}
+.dataset-location:has(> select) > div {
+  max-width: 64%;
+}
+.dataset-pages > button {
+  min-height: 38px;
+  padding-inline: 1rem;
+  font-size: calc(18rem / 14);
+}
+@container dataset (width < 30rem) {
+  .dataset-location:has(> select) > div {
+    max-width: 60%;
+  }
+  .dataset-pages > button {
+    flex: 1 0 auto;
+    padding-inline: 0.25rem;
+    font-size: calc(16rem / 14);
+  }
+}
+@media (pointer: coarse), (max-width: 820px) {
+  .dataset-pages > button {
+    min-height: 44px;
+  }
+}
+
+.flow-toolbar {
+  container: flow-toolbar / inline-size;
+}
+@container flow-toolbar (width < 900px) {
+  .flow-metrics {
+    display: none;
+  }
+}
+
+.matrix-cell {
+  container-type: inline-size;
+}
+.matrix-short {
+  display: none;
+}
+@container (width < 88px) {
+  .matrix-full {
+    font-size: min(1em, 20cqi);
+  }
+}
+@container (width < 56px) {
+  .matrix-short {
+    display: inline;
+    font-size: 0.78rem;
+  }
+  .matrix-full {
+    display: none;
+  }
+}
+@container (width < 44px) {
+  .matrix-short {
+    font-size: 0.65rem;
+  }
+}
+@container (width < 32px) {
+  .matrix-short {
+    display: none;
+  }
+}
+
+.board-tile {
+  container: board-tile / size;
+}
+@container board-tile (aspect-ratio < 5 / 4) {
+  .board-pair {
+    flex-direction: column;
+  }
+}

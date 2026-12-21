@@ -1,0 +1,666 @@
+[
+  {
+    "reason": "グレー画像の水平微分から明暗の向き、境界、画素数、列ごとの強さを出力",
+    "plan": {
+      "text": "各画像を8ビットのグレーにし、ぼかしを加えず、Sobel（dx=1、dy=0、3×3、scale=1、delta=0、端はREFLECT_101）で左から右への明暗の変化を測る。\n「水平微分」は右へ明るくなると正、暗くなると負のfloat32画像。「強い境界」は水平微分の絶対値が160以上の画素を255、ほかを0とするuint8画像。どちらも元画像と同じ幅・高さ・位置の1チャンネル画像で返す。\n「境界画素数」は強い境界の白画素数。「列別平均」はしきい値処理前の水平微分の絶対値を列ごとに全行で平均し、左から順に画像の幅と同じ長さの1次元実数配列で返す。",
+      "goal": "全8枚で微分の正負と大きさを保ち、絶対値160ちょうどの取りこぼしも、160未満の混入も防ぐ。\n原寸の2画像、白画素数、しきい値処理前の各列の平均がすべて指定の計算と一致することを全件で確かめる。",
+      "leave_out": [],
+      "label_definitions": [
+        {
+          "attributes": [
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "境界画素数",
+              "scope": "image",
+              "type": "number"
+            }
+          ],
+          "description": "強い境界で255の画素を画像全体で数えた値。",
+          "name": "境界画素数",
+          "parent": null,
+          "scope": "image",
+          "shape": "image"
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "departs": [],
+      "files": {},
+      "inputs": {
+        "image": {
+          "attrs": {
+            "color_space": "gray"
+          },
+          "dtype": "u8",
+          "info": "gray_image",
+          "unit": "image"
+        }
+      },
+      "results": {
+        "列別平均": "@5",
+        "境界画素数": "@4",
+        "強い境界": "@3",
+        "水平微分": "@1"
+      },
+      "sections": [
+        {
+          "assumes": [],
+          "does": "入力8枚は8ビットグレーなので、そのまま cv2.Sobel に渡す。右へ明るくなる変化を正、暗くなる変化を負で表す。",
+          "expects": [
+            {
+              "max": 0.99609375,
+              "measure": "fraction",
+              "min": 0,
+              "on": "@1"
+            }
+          ],
+          "gives": {
+            "@1": {
+              "attrs": {
+                "derivative": "x",
+                "derivative_value": "signed",
+                "filter_method": "sobel",
+                "response_depth": "f32"
+              },
+              "does": "水平微分。入力と同じ位置・原寸の1チャンネルfloat32画像で、負の値も保持する。",
+              "dtype": "f32",
+              "info": "float_gradient_image",
+              "unit": "image"
+            }
+          },
+          "id": "sobel_x",
+          "keeps": [
+            "c-8aab6a",
+            "c-10f847",
+            "c-c17870"
+          ],
+          "name": "明暗の変化を符号付きで測る",
+          "rules": [
+            "事前のぼかしなし。CV_32F、dx=1、dy=0、ksize=3。",
+            "OpenCVの既定値は scale=1、delta=0、BORDER_DEFAULT（REFLECT_101）。左右端の微分は0となり、幅512のうち非ゼロになり得るのは最大510列。"
+          ],
+          "steps": [
+            "@1"
+          ],
+          "takes": [
+            "image"
+          ],
+          "uses": [
+            "find_edges"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "numpy.absolute で水平微分の絶対値を取り、強い境界の判定と列別平均に同じ値を渡す。",
+          "expects": [
+            {
+              "max": 0.99609375,
+              "measure": "fraction",
+              "min": 0,
+              "on": "@2"
+            }
+          ],
+          "gives": {
+            "@2": {
+              "attrs": {
+                "derivative": "x",
+                "derivative_value": "absolute",
+                "filter_method": "sobel"
+              },
+              "does": "原寸の1チャンネルfloat32配列。各画素は水平微分の絶対値。",
+              "dtype": "f32",
+              "info": "numeric_array",
+              "unit": "image"
+            }
+          },
+          "id": "abs_x",
+          "keeps": [
+            "c-df95f2",
+            "c-926252"
+          ],
+          "name": "正負両方向の強さを求める",
+          "rules": [
+            "しきい値処理前の全画素が対象。float32を保ち、255を超える強さも残す。"
+          ],
+          "steps": [
+            "@2"
+          ],
+          "takes": [
+            "@1"
+          ],
+          "uses": [
+            "find_edges"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "cv2.compare の CMP_GE で絶対値を160と比較し、等しい場合も白にする。",
+          "expects": [
+            {
+              "max": 0.99609375,
+              "measure": "fraction",
+              "min": 0,
+              "on": "@3"
+            }
+          ],
+          "gives": {
+            "@3": {
+              "attrs": {
+                "array_comparison": "ge"
+              },
+              "does": "強い境界。入力と同じ位置・原寸の1チャンネルuint8画像。",
+              "dtype": "u8",
+              "info": "comparison_mask_u8",
+              "unit": "image"
+            }
+          },
+          "id": "strong",
+          "keeps": [
+            "c-df95f2",
+            "c-c17870"
+          ],
+          "name": "強い境界を白で表す",
+          "rules": [
+            "160以上の画素を255、それ以外を0にする。画素の位置と画像の幅・高さは変えない。"
+          ],
+          "steps": [
+            "@3"
+          ],
+          "takes": [
+            "@2"
+          ],
+          "uses": [
+            "separate_by_value"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "cv2.countNonZero で強い境界の1チャンネル画像全体の非ゼロ画素を数える。",
+          "expects": [
+            {
+              "max": 131072,
+              "measure": "value",
+              "min": 0,
+              "on": "@4"
+            }
+          ],
+          "gives": {
+            "@4": {
+              "attrs": {
+                "array_statistic": "nonzero_count"
+              },
+              "does": "境界画素数。画像1枚の白画素の合計を整数で返す。",
+              "dtype": "s32",
+              "info": "integer_scalar",
+              "unit": "batch"
+            }
+          },
+          "id": "count_white",
+          "keeps": [
+            "c-974b96",
+            "c-836ba2"
+          ],
+          "name": "白い境界画素を数える",
+          "rules": [
+            "白は255だけ。白画素がなければ0を返す。"
+          ],
+          "steps": [
+            "@4"
+          ],
+          "takes": [
+            "@3"
+          ],
+          "uses": [
+            "measure_parts"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "numpy.mean でしきい値処理前の絶対値を縦方向に集計する。axis=0、keepdims=false で各列の全行を平均する。",
+          "expects": [
+            {
+              "max": 512,
+              "measure": "count",
+              "min": 512,
+              "on": "@5"
+            }
+          ],
+          "gives": {
+            "@5": {
+              "attrs": {
+                "array_statistic": "mean"
+              },
+              "does": "列別平均。画像の幅と同じ長さの1次元float32配列。要素[x]は左端を0とした列xの平均。",
+              "dtype": "f32",
+              "info": "numeric_array",
+              "unit": "image"
+            }
+          },
+          "id": "mean_x",
+          "keeps": [
+            "c-926252"
+          ],
+          "name": "各列で微分の強さを平均する",
+          "rules": [
+            "各列の絶対値の合計を行数で割る。0や160未満も含める。",
+            "左端から右端の順に、幅512画素に対して512要素を返す。"
+          ],
+          "steps": [
+            "@5"
+          ],
+          "takes": [
+            "@2"
+          ],
+          "uses": [
+            "measure_parts"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "args": {
+            "ksize": 3
+          },
+          "call": "Sobel/x",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@1": "Sobel_x_dst"
+          }
+        },
+        {
+          "args": {},
+          "call": "numpy/gradient_abs",
+          "inputs": {
+            "src": "@1"
+          },
+          "outputs": {
+            "@2": "numpy/gradient_abs.dst"
+          }
+        },
+        {
+          "args": {
+            "src2": 160
+          },
+          "call": "compare/ge_array_scalar",
+          "inputs": {
+            "src1": "@2"
+          },
+          "outputs": {
+            "@3": "compare_ge_array_scalar_dst"
+          }
+        },
+        {
+          "args": {},
+          "call": "countNonZero/array",
+          "inputs": {
+            "src": "@3"
+          },
+          "outputs": {
+            "@4": "countNonZero_array_retval"
+          }
+        },
+        {
+          "args": {
+            "axis": 0,
+            "keepdims": false
+          },
+          "call": "numpy/mean_axes",
+          "inputs": {
+            "src": "@2"
+          },
+          "outputs": {
+            "@5": "numpy_mean_axes_dst"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "reason": "水平微分の直前に3×3のガウスぼかしを追加。境界の条件と4つの出力の定義は共通",
+    "plan": {
+      "text": "各画像を8ビットグレーで受け取り、3×3のガウシアンぼかし（sigmaX=0、sigmaY=0、端はREFLECT_101）をuint8のまま1回だけかける。\nぼかした画像にSobel（dx=1、dy=0、3×3、scale=1、delta=0、端はREFLECT_101）をかけ、左から右への明暗の変化を測る。\n「水平微分」は右へ明るくなると正、暗くなると負のfloat32画像。「強い境界」は水平微分の絶対値が160以上の画素を255、ほかを0とするuint8画像。どちらも元画像と同じ幅・高さ・位置の1チャンネル画像で返す。\n「境界画素数」は強い境界の白画素数を表す整数。「列別平均」はしきい値処理前の水平微分の絶対値を列ごとに全行で平均し、左から順に画像の幅と同じ長さの1次元float32配列で返す。",
+      "goal": "全8枚でガウシアンぼかしを1回かけた後の水平微分の正負と大きさを保ち、絶対値が160ちょうどの画素も白に含め、160未満の画素は黒にする。\n原寸の2画像、白画素数、しきい値処理前の列別平均を指定の計算と照合し、記録 2 と全件で比較する。",
+      "leave_out": [],
+      "label_definitions": [
+        {
+          "attributes": [
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "境界画素数",
+              "scope": "image",
+              "type": "number"
+            }
+          ],
+          "description": "強い境界で255の画素を画像全体で数えた値。",
+          "name": "境界画素数",
+          "parent": null,
+          "scope": "image",
+          "shape": "image"
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "departs": [],
+      "files": {},
+      "inputs": {
+        "image": {
+          "attrs": {
+            "color_space": "gray"
+          },
+          "dtype": "u8",
+          "info": "gray_image",
+          "unit": "image"
+        }
+      },
+      "results": {
+        "列別平均": "@5",
+        "境界画素数": "@4",
+        "強い境界": "@3",
+        "水平微分": "@1"
+      },
+      "sections": [
+        {
+          "assumes": [],
+          "does": "8ビットグレーの原画像に cv2.GaussianBlur を1回かけ、uint8の出力をそのまま cv2.Sobel に渡す。右へ明るくなる変化を正、暗くなる変化を負で表す。",
+          "expects": [
+            {
+              "max": 0.99609375,
+              "measure": "fraction",
+              "min": 0,
+              "on": "@1"
+            }
+          ],
+          "gives": {
+            "@1": {
+              "attrs": {
+                "derivative": "x",
+                "derivative_value": "signed",
+                "filter_method": "sobel",
+                "response_depth": "f32"
+              },
+              "does": "水平微分。1回ぼかした後の符号付きの値を、原寸の1チャンネルfloat32画像で返す。",
+              "dtype": "f32",
+              "info": "float_gradient_image",
+              "unit": "image"
+            }
+          },
+          "id": "sobel_x",
+          "keeps": [
+            "c-d6afca",
+            "c-fa77b1",
+            "c-10f847",
+            "c-c17870"
+          ],
+          "name": "1回ぼかして明暗の変化を符号付きで測る",
+          "rules": [
+            "ガウシアンぼかしは3×3、sigmaX=0、sigmaY=0、端はBORDER_REFLECT_101（4）。原寸の1チャンネルuint8を保つ。",
+            "ぼかした画像を水平微分する。CV_32F、dx=1、dy=0、ksize=3。",
+            "Sobelの既定値はscale=1、delta=0、BORDER_DEFAULT（REFLECT_101）。左右端の微分は0となり、幅512のうち非ゼロになり得るのは最大510列。"
+          ],
+          "steps": [
+            "@6",
+            "@1"
+          ],
+          "takes": [
+            "image"
+          ],
+          "uses": [
+            "smooth",
+            "find_edges"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "numpy.absolute で水平微分の絶対値を取り、強い境界の判定と列別平均に同じ値を渡す。",
+          "expects": [
+            {
+              "max": 0.99609375,
+              "measure": "fraction",
+              "min": 0,
+              "on": "@2"
+            }
+          ],
+          "gives": {
+            "@2": {
+              "attrs": {
+                "derivative": "x",
+                "derivative_value": "absolute",
+                "filter_method": "sobel"
+              },
+              "does": "原寸の1チャンネルfloat32配列。各画素は水平微分の絶対値。",
+              "dtype": "f32",
+              "info": "numeric_array",
+              "unit": "image"
+            }
+          },
+          "id": "abs_x",
+          "keeps": [
+            "c-df95f2",
+            "c-e6e183"
+          ],
+          "name": "正負両方向の強さを求める",
+          "rules": [
+            "しきい値処理前の全画素が対象。float32を保ち、255を超える強さも残す。"
+          ],
+          "steps": [
+            "@2"
+          ],
+          "takes": [
+            "@1"
+          ],
+          "uses": [
+            "find_edges"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "cv2.compare の CMP_GE で絶対値を160と比較し、等しい場合も白にする。",
+          "expects": [
+            {
+              "max": 0.99609375,
+              "measure": "fraction",
+              "min": 0,
+              "on": "@3"
+            }
+          ],
+          "gives": {
+            "@3": {
+              "attrs": {
+                "array_comparison": "ge"
+              },
+              "does": "強い境界。入力と同じ位置・原寸の1チャンネルuint8画像。",
+              "dtype": "u8",
+              "info": "comparison_mask_u8",
+              "unit": "image"
+            }
+          },
+          "id": "strong",
+          "keeps": [
+            "c-df95f2",
+            "c-c17870"
+          ],
+          "name": "強い境界を白で表す",
+          "rules": [
+            "160以上の画素を255、それ以外を0にする。画素の位置と画像の幅・高さは変えない。"
+          ],
+          "steps": [
+            "@3"
+          ],
+          "takes": [
+            "@2"
+          ],
+          "uses": [
+            "separate_by_value"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "cv2.countNonZero で強い境界の1チャンネル画像全体の非ゼロ画素を数える。",
+          "expects": [
+            {
+              "max": 131072,
+              "measure": "value",
+              "min": 0,
+              "on": "@4"
+            }
+          ],
+          "gives": {
+            "@4": {
+              "attrs": {
+                "array_statistic": "nonzero_count"
+              },
+              "does": "境界画素数。画像1枚の白画素の合計を整数で返す。",
+              "dtype": "s32",
+              "info": "integer_scalar",
+              "unit": "batch"
+            }
+          },
+          "id": "count_white",
+          "keeps": [
+            "c-97d746",
+            "c-836ba2"
+          ],
+          "name": "白い境界画素を数える",
+          "rules": [
+            "白は255だけ。白画素がなければ0を返す。"
+          ],
+          "steps": [
+            "@4"
+          ],
+          "takes": [
+            "@3"
+          ],
+          "uses": [
+            "measure_parts"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "numpy.mean でしきい値処理前の絶対値を縦方向に集計する。axis=0、keepdims=false で各列の全行を平均する。",
+          "expects": [
+            {
+              "max": 512,
+              "measure": "count",
+              "min": 512,
+              "on": "@5"
+            }
+          ],
+          "gives": {
+            "@5": {
+              "attrs": {
+                "array_statistic": "mean"
+              },
+              "does": "列別平均。画像の幅と同じ長さの1次元float32配列。要素[x]は左端を0とした列xの平均。",
+              "dtype": "f32",
+              "info": "numeric_array",
+              "unit": "image"
+            }
+          },
+          "id": "mean_x",
+          "keeps": [
+            "c-e6e183"
+          ],
+          "name": "各列で微分の強さを平均する",
+          "rules": [
+            "各列の絶対値の合計を行数で割る。0や160未満も含める。",
+            "左端から右端の順に、幅512画素に対して512要素を返す。"
+          ],
+          "steps": [
+            "@5"
+          ],
+          "takes": [
+            "@2"
+          ],
+          "uses": [
+            "measure_parts"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "args": {
+            "borderType": 4,
+            "ksize": [
+              3,
+              3
+            ],
+            "sigmaX": 0,
+            "sigmaY": 0
+          },
+          "call": "GaussianBlur/default",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@6": "GaussianBlur_default_gray_image"
+          }
+        },
+        {
+          "args": {
+            "ksize": 3
+          },
+          "call": "Sobel/x",
+          "inputs": {
+            "src": "@6"
+          },
+          "outputs": {
+            "@1": "Sobel_x_dst"
+          }
+        },
+        {
+          "args": {},
+          "call": "numpy/gradient_abs",
+          "inputs": {
+            "src": "@1"
+          },
+          "outputs": {
+            "@2": "numpy/gradient_abs.dst"
+          }
+        },
+        {
+          "args": {
+            "src2": 160
+          },
+          "call": "compare/ge_array_scalar",
+          "inputs": {
+            "src1": "@2"
+          },
+          "outputs": {
+            "@3": "compare_ge_array_scalar_dst"
+          }
+        },
+        {
+          "args": {},
+          "call": "countNonZero/array",
+          "inputs": {
+            "src": "@3"
+          },
+          "outputs": {
+            "@4": "countNonZero_array_retval"
+          }
+        },
+        {
+          "args": {
+            "axis": 0,
+            "keepdims": false
+          },
+          "call": "numpy/mean_axes",
+          "inputs": {
+            "src": "@2"
+          },
+          "outputs": {
+            "@5": "numpy_mean_axes_dst"
+          }
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,473 @@
+[
+  {
+    "reason": "色ごとに4行6列の区画平均と、画像全体の平均を求める",
+    "plan": {
+      "text": "幅480×高さ288の8ビットBGR画像を、上から4行、左から6列の等しい区画に分ける。各区画の幅80×高さ72の全画素からB、G、Rそれぞれの算術平均を求め、「色別の平均」として軸順（B・G・R、行、列）、形状（3, 4, 6）、dtype=float64のNumPy配列を返す。元画像の全画素・全成分の算術平均を区画の集計から独立に求め、「全体平均」として実数1個を返す。出力はこの2つだけとする。",
+      "goal": "8枚すべてで、各区画の5,760画素を成分別に平均し、順序と精度を保って全72値を返す。\n全体平均は元画像の414,720個の成分値から独立に求める。画素の抜け、重複、行・列・色の取り違え、整数への丸めがないことを8枚で確かめる。",
+      "leave_out": [],
+      "label_definitions": [
+        {
+          "attributes": [
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "全体平均",
+              "scope": "image",
+              "type": "number"
+            }
+          ],
+          "description": "元画像のすべてのB・G・R成分の算術平均。",
+          "name": "全体平均",
+          "parent": null,
+          "scope": "image",
+          "shape": "image"
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "inputs": {
+        "image": {
+          "attrs": {},
+          "dtype": "u8",
+          "info": "bgr_image",
+          "shape": [
+            288,
+            480,
+            3
+          ],
+          "unit": "image"
+        }
+      },
+      "results": {
+        "全体平均": "@4",
+        "色別の平均": "@3"
+      },
+      "sections": [
+        {
+          "assumes": [],
+          "does": "幅480×高さ288の8ビットBGR画像を、上から4行、左から6列に等分する。各区画の全5,760画素を色別に平均し、B・G・Rの順で4行6列の表を3枚重ねて「色別の平均」を作る。",
+          "expects": [],
+          "gives": {
+            "@3": {
+              "attrs": {},
+              "does": "色別の平均。B・G・R、行、列の順の3×4×6 NumPy配列（float64）。",
+              "dtype": "f64",
+              "info": "numeric_array",
+              "range": [
+                0,
+                255
+              ],
+              "shape": [
+                3,
+                4,
+                6
+              ],
+              "unit": "image"
+            }
+          },
+          "id": "grid",
+          "keeps": [
+            "c-1d995f",
+            "c-231021",
+            "c-74285e"
+          ],
+          "name": "区画ごとのBGR平均",
+          "rules": [
+            "reshape は画素順を保ち、軸を行、区画内の縦、列、区画内の横、BGRに分ける。全画素を1度ずつ含める。",
+            "mean は区画内の2軸（1、3）だけを平均し、uint8からfloat64の4×6×3配列を作る。",
+            "transpose は軸順（2, 0, 1）で色を先頭にし、3×4×6のfloat64配列を返す。各成分を元画像の区画内の合計÷5,760と照合する。"
+          ],
+          "steps": [
+            "@1",
+            "@2",
+            "@3"
+          ],
+          "takes": [
+            "image"
+          ],
+          "uses": []
+        },
+        {
+          "assumes": [],
+          "does": "区画の集計とは独立に、元の8ビットBGR画像の全画素・全成分を同じ重みで平均し、「全体平均」を実数1個で返す。",
+          "expects": [
+            {
+              "max": 255,
+              "measure": "value",
+              "min": 0,
+              "on": "@4"
+            }
+          ],
+          "gives": {
+            "@4": {
+              "attrs": {
+                "array_statistic": "mean"
+              },
+              "does": "全体平均。元画像の全成分の算術平均を表す実数1個。",
+              "dtype": "f64",
+              "info": "numeric_scalar",
+              "range": [
+                0,
+                255
+              ],
+              "shape": [],
+              "unit": "batch"
+            }
+          },
+          "id": "whole",
+          "keeps": [
+            "c-1d995f",
+            "c-10d267",
+            "c-74285e",
+            "c-e6bacf"
+          ],
+          "name": "元画像の全体平均",
+          "rules": [
+            "入力は元の幅480×高さ288のBGR画像だけとする。",
+            "mean は全414,720成分をまとめて平均する。0～255の実数1個を返し、全成分の総和÷414,720と照合する。",
+            "最終出力は「色別の平均」と「全体平均」だけとする。"
+          ],
+          "steps": [
+            "@4"
+          ],
+          "takes": [
+            "image"
+          ],
+          "uses": []
+        }
+      ],
+      "steps": [
+        {
+          "args": {
+            "shape": [
+              4,
+              72,
+              6,
+              80,
+              3
+            ]
+          },
+          "call": "numpy/reshape",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@1": "numpy_reshape_bgr_image"
+          }
+        },
+        {
+          "args": {
+            "axis": [
+              1,
+              3
+            ],
+            "keepdims": false
+          },
+          "call": "numpy/mean_axes",
+          "inputs": {
+            "src": "@1"
+          },
+          "outputs": {
+            "@2": "numpy_mean_axes_dst"
+          }
+        },
+        {
+          "args": {
+            "order": [
+              2,
+              0,
+              1
+            ]
+          },
+          "call": "numpy/transpose_view",
+          "inputs": {
+            "src": "@2"
+          },
+          "outputs": {
+            "@3": "numpy_transpose_view"
+          }
+        },
+        {
+          "args": {},
+          "call": "numpy/mean_all",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@4": "numpy_mean_all_dst"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "reason": "3面目は各区画とその色の全画素平均との差を符号付きで求める。残りの2面と全体平均は変えない",
+    "plan": {
+      "text": "幅480×高さ288の8ビットBGR画像を、上から4行、左から6列の等しい区画に分ける。各区画の幅80×高さ72の全画素から、B・G・Rそれぞれの算術平均を求める。B面とG面には各区画の平均をそのまま入れる。R面の全24区画には、区画のR平均から同じ元画像の全138,240画素のR平均を引いた差を、負の値も含めて入れる。「色別の平均」はB・G・R、行、列の軸順で、形状（3, 4, 6）、dtype=float64のNumPy配列として返す。元画像の全画素・全成分の算術平均を区画の集計から独立に求め、「全体平均」として実数1個を返す。出力はこの2つだけとする。",
+      "goal": "8枚すべてで「色別の平均」のR面全24区画を、各区画のR平均から画像ごとのR全画素平均を引いた符号付きの差にする。負の値も小数も保つ。\nB面とG面の各区画平均と元画像から独立に求める「全体平均」は記録 2 と一致させ、出力名、軸順、形状、型を保つ。",
+      "leave_out": [],
+      "label_definitions": [
+        {
+          "attributes": [
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "全体平均",
+              "scope": "image",
+              "type": "number"
+            }
+          ],
+          "description": "元画像のすべてのB・G・R成分の算術平均。",
+          "name": "全体平均",
+          "parent": null,
+          "scope": "image",
+          "shape": "image"
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "inputs": {
+        "image": {
+          "attrs": {},
+          "dtype": "u8",
+          "info": "bgr_image",
+          "shape": [
+            288,
+            480,
+            3
+          ],
+          "unit": "image"
+        },
+        "r_weights": {
+          "attrs": {},
+          "dtype": "f64",
+          "info": "numeric_array",
+          "range": [
+            0,
+            1
+          ],
+          "shape": [
+            3
+          ],
+          "unit": "image",
+          "value": [
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "results": {
+        "全体平均": "@4",
+        "色別の平均": "@3"
+      },
+      "sections": [
+        {
+          "assumes": [],
+          "does": "幅480×高さ288の8ビットBGR画像を上から4行、左から6列に等分して各色の区画平均を求める。元画像の全画素で求めたR平均を、R面の全24区画だけから引く。B・Gは区画平均を保つ。",
+          "expects": [],
+          "gives": {
+            "@3": {
+              "attrs": {},
+              "does": "色別の平均。B・Gは区画平均、Rは区画平均から画像内のR平均を引いた符号付きの差。色、行、列の順の3×4×6 NumPy配列（float64）。",
+              "dtype": "f64",
+              "info": "numeric_array",
+              "range": [
+                -255,
+                255
+              ],
+              "shape": [
+                3,
+                4,
+                6
+              ],
+              "unit": "image"
+            }
+          },
+          "id": "grid",
+          "keeps": [
+            "c-1d995f",
+            "c-0d8fe1",
+            "c-d8777c",
+            "c-5e4261",
+            "c-1a055f",
+            "c-74285e"
+          ],
+          "name": "B・Gの区画平均とRの差",
+          "rules": [
+            "reshape で元画像の画素順を保ち、行、区画内の縦、列、区画内の横、BGRの順に（4, 72, 6, 80, 3）へ分ける。",
+            "区画内の縦横の2軸（1, 3）を mean で平均し、各5,760画素の区画平均をfloat64の4×6×3配列にする。",
+            "元画像の縦横の2軸（0, 1）を別の mean で平均し、138,240画素のB・G・Rの平均を得る。",
+            "multiply で色ごとの平均にfloat64の係数（B＝0, G＝0, R＝1）を掛ける。subtract で全区画の平均から（0, 0, Rの全画素平均）を引き、小数と負の値を残す。",
+            "transpose で軸を（2, 0, 1）に並べ、「色別の平均」をB・G・R、行、列の順で返す。B・Gは記録 2 と同じ値、Rは全24区画で同じ画像のR平均を引いた値と照合する。"
+          ],
+          "steps": [
+            "@1",
+            "@2",
+            "@5",
+            "@6",
+            "@7",
+            "@3"
+          ],
+          "takes": [
+            "image",
+            "r_weights"
+          ],
+          "uses": []
+        },
+        {
+          "assumes": [],
+          "does": "区画の集計とは独立に、元の8ビットBGR画像の全画素・全成分を同じ重みで平均し、「全体平均」を実数1個で返す。",
+          "expects": [
+            {
+              "max": 255,
+              "measure": "value",
+              "min": 0,
+              "on": "@4"
+            }
+          ],
+          "gives": {
+            "@4": {
+              "attrs": {
+                "array_statistic": "mean"
+              },
+              "does": "全体平均。元画像の全成分の算術平均を表す実数1個。",
+              "dtype": "f64",
+              "info": "numeric_scalar",
+              "range": [
+                0,
+                255
+              ],
+              "shape": [],
+              "unit": "batch"
+            }
+          },
+          "id": "whole",
+          "keeps": [
+            "c-1d995f",
+            "c-10d267",
+            "c-74285e",
+            "c-e6bacf"
+          ],
+          "name": "元画像の全体平均",
+          "rules": [
+            "入力は元の幅480×高さ288のBGR画像だけとする。",
+            "mean は全414,720成分をまとめて平均する。0～255の実数1個を返し、全成分の総和÷414,720と照合する。",
+            "最終出力は「色別の平均」と「全体平均」だけとする。"
+          ],
+          "steps": [
+            "@4"
+          ],
+          "takes": [
+            "image"
+          ],
+          "uses": []
+        }
+      ],
+      "steps": [
+        {
+          "args": {
+            "shape": [
+              4,
+              72,
+              6,
+              80,
+              3
+            ]
+          },
+          "call": "numpy/reshape",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@1": "numpy_reshape_bgr_image"
+          }
+        },
+        {
+          "args": {
+            "axis": [
+              1,
+              3
+            ],
+            "keepdims": false
+          },
+          "call": "numpy/mean_axes",
+          "inputs": {
+            "src": "@1"
+          },
+          "outputs": {
+            "@2": "numpy_mean_axes_dst"
+          }
+        },
+        {
+          "args": {
+            "axis": [
+              0,
+              1
+            ],
+            "keepdims": false
+          },
+          "call": "numpy/mean_axes",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@5": "numpy_mean_axes_dst"
+          }
+        },
+        {
+          "args": {},
+          "call": "numpy/arithmetic_multiply_arrays",
+          "inputs": {
+            "lhs": "@5",
+            "rhs": "r_weights"
+          },
+          "outputs": {
+            "@6": "numpy_arithmetic_multiply_arrays_dst"
+          }
+        },
+        {
+          "args": {},
+          "call": "numpy/arithmetic_subtract_arrays",
+          "inputs": {
+            "lhs": "@2",
+            "rhs": "@6"
+          },
+          "outputs": {
+            "@7": "numpy_arithmetic_subtract_arrays_dst"
+          }
+        },
+        {
+          "args": {
+            "order": [
+              2,
+              0,
+              1
+            ]
+          },
+          "call": "numpy/transpose_view",
+          "inputs": {
+            "src": "@7"
+          },
+          "outputs": {
+            "@3": "numpy_transpose_view"
+          }
+        },
+        {
+          "args": {},
+          "call": "numpy/mean_all",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@4": "numpy_mean_all_dst"
+          }
+        }
+      ]
+    }
+  }
+]

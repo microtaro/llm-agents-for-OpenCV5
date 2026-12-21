@@ -1,0 +1,686 @@
+[
+  {
+    "plan": {
+      "text": "基準画像（00_reference.png）と対象画像から、XFeatで特徴点と記述子を取り出す。\nユークリッド距離が小さい順に2候補を探し、最短距離が次点の0.75倍未満の対応だけを残す。\n基準から対象への変位の中央値を水平・垂直に分けて対応数と一緒に出し、対応がないときは移動量を空にする。\n左の基準画像と右の対象画像で、採用した特徴点の組を黄色い線で結ぶ。",
+      "goal": "右・下を正として画素単位の移動量を測定する。対応線が平行か確認し、無地では推定しない。",
+      "leave_out": [],
+      "label_definitions": [
+        {
+          "name": "移動量と対応数",
+          "shape": "image",
+          "scope": "image",
+          "parent": null,
+          "description": "",
+          "attributes": [
+            {
+              "name": "count",
+              "type": "number",
+              "scope": "image",
+              "description": "",
+              "choices": null,
+              "defined_by": "plan"
+            },
+            {
+              "name": "dx",
+              "type": "number",
+              "scope": "image",
+              "description": "",
+              "choices": null,
+              "defined_by": "plan"
+            },
+            {
+              "name": "dy",
+              "type": "number",
+              "scope": "image",
+              "description": "",
+              "choices": null,
+              "defined_by": "plan"
+            }
+          ]
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "steps": [
+        {
+          "call": "XFeat.create/default",
+          "inputs": {},
+          "args": {},
+          "outputs": {
+            "@1": "XFeat.create/default/retval"
+          }
+        },
+        {
+          "call": "Feature2D.detectAndCompute/XFeat",
+          "inputs": {
+            "self": "@1",
+            "image": "reference"
+          },
+          "args": {},
+          "outputs": {
+            "@2": "Feature2D.detectAndCompute/XFeat/keypoints",
+            "@3": "Feature2D.detectAndCompute/XFeat/descriptors"
+          }
+        },
+        {
+          "call": "Feature2D.detectAndCompute/XFeat",
+          "inputs": {
+            "self": "@1",
+            "image": "image"
+          },
+          "args": {},
+          "outputs": {
+            "@4": "Feature2D.detectAndCompute/XFeat/keypoints",
+            "@5": "Feature2D.detectAndCompute/XFeat/descriptors"
+          }
+        },
+        {
+          "call": "BFMatcher.create/XFeat",
+          "inputs": {},
+          "args": {},
+          "outputs": {
+            "@6": "BFMatcher.create/XFeat/retval"
+          }
+        },
+        {
+          "call": "DescriptorMatcher.knnMatch/XFeat",
+          "inputs": {
+            "self": "@6",
+            "queryDescriptors": "@3",
+            "trainDescriptors": "@5"
+          },
+          "args": {},
+          "outputs": {
+            "@7": "DescriptorMatcher.knnMatch/XFeat/matches"
+          }
+        },
+        {
+          "call": "ratio_matches/default",
+          "inputs": {
+            "candidates": "@7"
+          },
+          "args": {
+            "ratio": 0.75
+          },
+          "outputs": {
+            "@8": "ratio_matches/default/matches"
+          }
+        },
+        {
+          "call": "match_points/default",
+          "inputs": {
+            "keypoints1": "@2",
+            "keypoints2": "@4",
+            "matches": "@8"
+          },
+          "args": {},
+          "outputs": {
+            "@9": "match_points/default/first",
+            "@10": "match_points/default/second"
+          }
+        },
+        {
+          "call": "median_shift/default",
+          "inputs": {
+            "first": "@9",
+            "second": "@10"
+          },
+          "args": {},
+          "outputs": {
+            "@11": "median_shift/default/shift"
+          }
+        },
+        {
+          "call": "drawMatches/gray",
+          "inputs": {
+            "img1": "reference",
+            "keypoints1": "@2",
+            "img2": "image",
+            "keypoints2": "@4",
+            "matches1to2": "@8"
+          },
+          "args": {},
+          "outputs": {
+            "@12": "drawMatches/gray/outImg"
+          }
+        }
+      ],
+      "inputs": {
+        "reference": {
+          "info": "gray_image",
+          "unit": "image",
+          "attrs": {},
+          "dtype": "u8",
+          "value": "00_reference.png"
+        },
+        "image": {
+          "info": "gray_image",
+          "unit": "image",
+          "attrs": {},
+          "dtype": "u8"
+        }
+      },
+      "results": {
+        "対応線": "@12",
+        "移動量と対応数": "@11"
+      },
+      "files": {},
+      "sections": [
+        {
+          "id": "extract",
+          "name": "基準画像と対象画像の特徴点を抽出",
+          "does": "基準画像（00_reference.png）と対象画像から、XFeatで特徴点と記述子を取り出す。",
+          "takes": [
+            "reference",
+            "image"
+          ],
+          "gives": {
+            "@2": {
+              "info": "feature_keypoints",
+              "unit": "batch",
+              "attrs": {},
+              "does": "画素位置・尺度・角度等を持つ特徴点の順序付き列"
+            },
+            "@4": {
+              "info": "feature_keypoints",
+              "unit": "batch",
+              "attrs": {},
+              "does": "画素位置・尺度・角度等を持つ特徴点の順序付き列"
+            },
+            "@3": {
+              "info": "XFeat_descriptors",
+              "unit": "batch",
+              "attrs": {},
+              "dtype": "f32",
+              "range": [
+                -3.4028234663852886e+38,
+                3.4028234663852886e+38
+              ],
+              "does": "XFeat 特徴点と同順の記述子。距離は L2。"
+            },
+            "@5": {
+              "info": "XFeat_descriptors",
+              "unit": "batch",
+              "attrs": {},
+              "dtype": "f32",
+              "range": [
+                -3.4028234663852886e+38,
+                3.4028234663852886e+38
+              ],
+              "does": "XFeat 特徴点と同順の記述子。距離は L2。"
+            }
+          },
+          "steps": [
+            "@1",
+            "@2",
+            "@3",
+            "@4",
+            "@5"
+          ],
+          "keeps": [
+            "c-f95a0d"
+          ],
+          "rules": [
+            "基準画像（00_reference.png）と対象画像から、XFeatで特徴点と記述子を取り出す。"
+          ],
+          "assumes": [],
+          "uses": [
+            "detect_keypoints"
+          ],
+          "expects": []
+        },
+        {
+          "id": "select",
+          "name": "似ている候補が複数ある点を除く",
+          "does": "ユークリッド距離が小さい順に2候補を探し、最短距離が次点の0.75倍未満の対応だけを残す。",
+          "takes": [
+            "@3",
+            "@5"
+          ],
+          "gives": {
+            "@8": {
+              "info": "feature_matches",
+              "unit": "batch",
+              "attrs": {},
+              "does": "二つの特徴点列の添字を対応付けたマッチ列"
+            }
+          },
+          "steps": [
+            "@6",
+            "@7",
+            "@8"
+          ],
+          "keeps": [
+            "c-61fac8"
+          ],
+          "rules": [
+            "ユークリッド距離が小さい順に2候補を探し、最短距離が次点の0.75倍未満の対応だけを残す。"
+          ],
+          "assumes": [],
+          "uses": [
+            "match_features"
+          ],
+          "expects": []
+        },
+        {
+          "id": "@11",
+          "name": "右と下への移動量を測る",
+          "does": "基準から対象への変位の中央値を水平・垂直に分けて対応数と一緒に出し、対応がないときは移動量を空にする。",
+          "takes": [
+            "@2",
+            "@4",
+            "@8"
+          ],
+          "gives": {
+            "@11": {
+              "info": "translation_estimate",
+              "unit": "batch",
+              "attrs": {},
+              "does": "採用した対応数と変位の中央値。右と下が正、単位は画素。"
+            }
+          },
+          "steps": [
+            "@9",
+            "@10",
+            "@11"
+          ],
+          "keeps": [
+            "c-de4b12"
+          ],
+          "rules": [
+            "基準から対象への変位の中央値を水平・垂直に分けて対応数と一緒に出し、対応がないときは移動量を空にする。"
+          ],
+          "assumes": [],
+          "uses": [
+            "match_features"
+          ],
+          "expects": []
+        },
+        {
+          "id": "view",
+          "name": "左右に画像を並べて対応を描く",
+          "does": "左の基準画像と右の対象画像で、採用した特徴点の組を黄色い線で結ぶ。",
+          "takes": [
+            "reference",
+            "@2",
+            "image",
+            "@4",
+            "@8"
+          ],
+          "gives": {
+            "@12": {
+              "info": "matched_pair_image",
+              "unit": "image",
+              "attrs": {},
+              "dtype": "u8",
+              "range": [
+                0,
+                255
+              ],
+              "does": "左右の画像に採用した特徴点の対応線を描いた画像"
+            }
+          },
+          "steps": [
+            "@12"
+          ],
+          "keeps": [
+            "c-41bc3f"
+          ],
+          "rules": [
+            "左の基準画像と右の対象画像で、採用した特徴点の組を黄色い線で結ぶ。"
+          ],
+          "assumes": [],
+          "uses": [
+            "match_features"
+          ],
+          "expects": []
+        }
+      ],
+      "departs": []
+    },
+    "reason": "XFeatの記述子とユークリッド距離で照合する。"
+  },
+  {
+    "plan": {
+      "text": "基準画像（00_reference.png）と対象画像から、ORBで特徴点と記述子を取り出す。\nハミング距離が小さい順に2候補を探し、最短距離が次点の0.75倍未満の対応だけを残す。\n基準から対象への変位の中央値を水平・垂直に分けて対応数と一緒に出し、対応がないときは移動量を空にする。\n左の基準画像と右の対象画像で、採用した特徴点の組を黄色い線で結ぶ。",
+      "goal": "右・下を正として画素単位の移動量を測定する。対応線が平行か確認し、無地では推定しない。",
+      "leave_out": [],
+      "label_definitions": [
+        {
+          "name": "移動量と対応数",
+          "shape": "image",
+          "scope": "image",
+          "parent": null,
+          "description": "",
+          "attributes": [
+            {
+              "name": "count",
+              "type": "number",
+              "scope": "image",
+              "description": "",
+              "choices": null,
+              "defined_by": "plan"
+            },
+            {
+              "name": "dx",
+              "type": "number",
+              "scope": "image",
+              "description": "",
+              "choices": null,
+              "defined_by": "plan"
+            },
+            {
+              "name": "dy",
+              "type": "number",
+              "scope": "image",
+              "description": "",
+              "choices": null,
+              "defined_by": "plan"
+            }
+          ]
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "steps": [
+        {
+          "call": "ORB.create/default",
+          "inputs": {},
+          "args": {},
+          "outputs": {
+            "@1": "ORB.create/default/retval"
+          }
+        },
+        {
+          "call": "Feature2D.detectAndCompute/ORB",
+          "inputs": {
+            "self": "@1",
+            "image": "reference"
+          },
+          "args": {},
+          "outputs": {
+            "@2": "Feature2D.detectAndCompute/ORB/keypoints",
+            "@3": "Feature2D.detectAndCompute/ORB/descriptors"
+          }
+        },
+        {
+          "call": "Feature2D.detectAndCompute/ORB",
+          "inputs": {
+            "self": "@1",
+            "image": "image"
+          },
+          "args": {},
+          "outputs": {
+            "@4": "Feature2D.detectAndCompute/ORB/keypoints",
+            "@5": "Feature2D.detectAndCompute/ORB/descriptors"
+          }
+        },
+        {
+          "call": "BFMatcher.create/ORB",
+          "inputs": {},
+          "args": {},
+          "outputs": {
+            "@6": "BFMatcher.create/ORB/retval"
+          }
+        },
+        {
+          "call": "DescriptorMatcher.knnMatch/ORB",
+          "inputs": {
+            "self": "@6",
+            "queryDescriptors": "@3",
+            "trainDescriptors": "@5"
+          },
+          "args": {},
+          "outputs": {
+            "@7": "DescriptorMatcher.knnMatch/ORB/matches"
+          }
+        },
+        {
+          "call": "ratio_matches/default",
+          "inputs": {
+            "candidates": "@7"
+          },
+          "args": {
+            "ratio": 0.75
+          },
+          "outputs": {
+            "@8": "ratio_matches/default/matches"
+          }
+        },
+        {
+          "call": "match_points/default",
+          "inputs": {
+            "keypoints1": "@2",
+            "keypoints2": "@4",
+            "matches": "@8"
+          },
+          "args": {},
+          "outputs": {
+            "@9": "match_points/default/first",
+            "@10": "match_points/default/second"
+          }
+        },
+        {
+          "call": "median_shift/default",
+          "inputs": {
+            "first": "@9",
+            "second": "@10"
+          },
+          "args": {},
+          "outputs": {
+            "@11": "median_shift/default/shift"
+          }
+        },
+        {
+          "call": "drawMatches/gray",
+          "inputs": {
+            "img1": "reference",
+            "keypoints1": "@2",
+            "img2": "image",
+            "keypoints2": "@4",
+            "matches1to2": "@8"
+          },
+          "args": {},
+          "outputs": {
+            "@12": "drawMatches/gray/outImg"
+          }
+        }
+      ],
+      "inputs": {
+        "reference": {
+          "info": "gray_image",
+          "unit": "image",
+          "attrs": {},
+          "dtype": "u8",
+          "value": "00_reference.png"
+        },
+        "image": {
+          "info": "gray_image",
+          "unit": "image",
+          "attrs": {},
+          "dtype": "u8"
+        }
+      },
+      "results": {
+        "対応線": "@12",
+        "移動量と対応数": "@11"
+      },
+      "files": {},
+      "sections": [
+        {
+          "id": "extract",
+          "name": "基準画像と対象画像の特徴点を抽出",
+          "does": "基準画像（00_reference.png）と対象画像から、ORBで特徴点と記述子を取り出す。",
+          "takes": [
+            "reference",
+            "image"
+          ],
+          "gives": {
+            "@2": {
+              "info": "feature_keypoints",
+              "unit": "batch",
+              "attrs": {},
+              "does": "画素位置・尺度・角度等を持つ特徴点の順序付き列"
+            },
+            "@4": {
+              "info": "feature_keypoints",
+              "unit": "batch",
+              "attrs": {},
+              "does": "画素位置・尺度・角度等を持つ特徴点の順序付き列"
+            },
+            "@3": {
+              "info": "ORB_descriptors",
+              "unit": "batch",
+              "attrs": {},
+              "dtype": "u8",
+              "range": [
+                0,
+                255
+              ],
+              "does": "ORB 特徴点と同順の記述子。距離は HAMMING。"
+            },
+            "@5": {
+              "info": "ORB_descriptors",
+              "unit": "batch",
+              "attrs": {},
+              "dtype": "u8",
+              "range": [
+                0,
+                255
+              ],
+              "does": "ORB 特徴点と同順の記述子。距離は HAMMING。"
+            }
+          },
+          "steps": [
+            "@1",
+            "@2",
+            "@3",
+            "@4",
+            "@5"
+          ],
+          "keeps": [
+            "c-f16e3f"
+          ],
+          "rules": [
+            "基準画像（00_reference.png）と対象画像から、ORBで特徴点と記述子を取り出す。"
+          ],
+          "assumes": [],
+          "uses": [
+            "detect_keypoints"
+          ],
+          "expects": []
+        },
+        {
+          "id": "select",
+          "name": "似ている候補が複数ある点を除く",
+          "does": "ハミング距離が小さい順に2候補を探し、最短距離が次点の0.75倍未満の対応だけを残す。",
+          "takes": [
+            "@3",
+            "@5"
+          ],
+          "gives": {
+            "@8": {
+              "info": "feature_matches",
+              "unit": "batch",
+              "attrs": {},
+              "does": "二つの特徴点列の添字を対応付けたマッチ列"
+            }
+          },
+          "steps": [
+            "@6",
+            "@7",
+            "@8"
+          ],
+          "keeps": [
+            "c-57088d"
+          ],
+          "rules": [
+            "ハミング距離が小さい順に2候補を探し、最短距離が次点の0.75倍未満の対応だけを残す。"
+          ],
+          "assumes": [],
+          "uses": [
+            "match_features"
+          ],
+          "expects": []
+        },
+        {
+          "id": "@11",
+          "name": "右と下への移動量を測る",
+          "does": "基準から対象への変位の中央値を水平・垂直に分けて対応数と一緒に出し、対応がないときは移動量を空にする。",
+          "takes": [
+            "@2",
+            "@4",
+            "@8"
+          ],
+          "gives": {
+            "@11": {
+              "info": "translation_estimate",
+              "unit": "batch",
+              "attrs": {},
+              "does": "採用した対応数と変位の中央値。右と下が正、単位は画素。"
+            }
+          },
+          "steps": [
+            "@9",
+            "@10",
+            "@11"
+          ],
+          "keeps": [
+            "c-de4b12"
+          ],
+          "rules": [
+            "基準から対象への変位の中央値を水平・垂直に分けて対応数と一緒に出し、対応がないときは移動量を空にする。"
+          ],
+          "assumes": [],
+          "uses": [
+            "match_features"
+          ],
+          "expects": []
+        },
+        {
+          "id": "view",
+          "name": "左右に画像を並べて対応を描く",
+          "does": "左の基準画像と右の対象画像で、採用した特徴点の組を黄色い線で結ぶ。",
+          "takes": [
+            "reference",
+            "@2",
+            "image",
+            "@4",
+            "@8"
+          ],
+          "gives": {
+            "@12": {
+              "info": "matched_pair_image",
+              "unit": "image",
+              "attrs": {},
+              "dtype": "u8",
+              "range": [
+                0,
+                255
+              ],
+              "does": "左右の画像に採用した特徴点の対応線を描いた画像"
+            }
+          },
+          "steps": [
+            "@12"
+          ],
+          "keeps": [
+            "c-41bc3f"
+          ],
+          "rules": [
+            "左の基準画像と右の対象画像で、採用した特徴点の組を黄色い線で結ぶ。"
+          ],
+          "assumes": [],
+          "uses": [
+            "match_features"
+          ],
+          "expects": []
+        }
+      ],
+      "departs": []
+    },
+    "reason": "ORBの記述子とハミング距離で照合する。距離比は同じ0.75未満とする。"
+  }
+]

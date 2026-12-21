@@ -1,0 +1,33 @@
+.logic-divider {
+  display: none;
+  position: relative;
+  cursor: row-resize;
+  touch-action: none;
+  user-select: none;
+  height: 24px;
+  background: linear-gradient(var(--logic-line, #d6e3e3) 1px, transparent 1px) center / 100% 1px
+    no-repeat;
+}
+.logic-divider::after {
+  content: "";
+  width: 56px;
+  height: 5px;
+  background: var(--logic-link, #659b96);
+  border-radius: 10px;
+}
+.logic-divider:is(:hover, :active, :focus-visible)::after {
+  background: var(--logic-accent, #086b65);
+}
+.logic-sample {
+  align-self: start;
+  min-width: 0;
+}
+.logic-divider:focus-visible {
+  outline: 2px solid var(--logic-accent, #086b65);
+  outline-offset: -2px;
+}
+@media (pointer: coarse) {
+  .logic-divider {
+    height: 32px;
+  }
+}

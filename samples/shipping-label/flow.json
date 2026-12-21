@@ -1,0 +1,329 @@
+{
+  "inputs": {
+    "image": {
+      "info": "bgr_image",
+      "unit": "image",
+      "dtype": "u8",
+      "attrs": {
+        "color_space": "bgr",
+        "frame": "camera"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "inRange/bgr",
+      "inputs": {
+        "src": "image"
+      },
+      "outputs": {
+        "@white": "p26"
+      },
+      "args": {
+        "lowerb": [
+          145,
+          145,
+          145
+        ],
+        "upperb": [
+          255,
+          255,
+          255
+        ]
+      }
+    },
+    {
+      "call": "findContours/list",
+      "inputs": {
+        "image": "@white"
+      },
+      "outputs": {
+        "@borders": "p10"
+      },
+      "args": {}
+    },
+    {
+      "call": "minAreaRect/each",
+      "inputs": {
+        "points": "@borders"
+      },
+      "outputs": {
+        "@boxes": "minAreaRect/each.rotated_bbox"
+      },
+      "args": {}
+    },
+    {
+      "code": "steps/area.py:run",
+      "inputs": {
+        "rects": "@boxes",
+        "image": "image"
+      },
+      "outputs": {
+        "@paper": {
+          "info": "region_mask",
+          "unit": "image",
+          "attrs": {
+            "frame": "camera"
+          },
+          "name": "paper",
+          "does": "白いラベルの内側",
+          "dtype": "u8"
+        }
+      },
+      "does": "端の影を避け、用紙より少し内側を塗りつぶします。",
+      "args": {
+        "inset": 19
+      }
+    },
+    {
+      "call": "cvtColor/bgr2gray",
+      "inputs": {
+        "src": "image"
+      },
+      "outputs": {
+        "@gray": "p19"
+      },
+      "args": {}
+    },
+    {
+      "call": "threshold/binary_inv",
+      "inputs": {
+        "src": "@gray"
+      },
+      "outputs": {
+        "@dark": "p22"
+      },
+      "args": {
+        "thresh": 96
+      }
+    },
+    {
+      "call": "bitwise_and/binary_regions",
+      "inputs": {
+        "src1": "@paper",
+        "src2": "@dark"
+      },
+      "outputs": {
+        "@ink": "bitwise_and_binary_regions_dst"
+      },
+      "args": {}
+    },
+    {
+      "call": "connectedComponentsWithStats/8",
+      "inputs": {
+        "image": "@ink"
+      },
+      "outputs": {
+        "@labels": "p16"
+      },
+      "args": {}
+    },
+    {
+      "code": "steps/separate.py:run",
+      "inputs": {
+        "labels": "@labels"
+      },
+      "outputs": {
+        "@glyphs": {
+          "info": "region_mask",
+          "unit": "image",
+          "attrs": {
+            "frame": "camera"
+          },
+          "name": "glyphs",
+          "does": "バーと小さなノイズを除いた文字マスク",
+          "dtype": "u8"
+        },
+        "@quad": {
+          "info": "floating_array",
+          "unit": "image",
+          "attrs": {},
+          "name": "quad",
+          "does": "バーの四隅の座標または空の配列",
+          "dtype": "f64"
+        },
+        "@bars": {
+          "info": "component_count",
+          "unit": "image",
+          "attrs": {},
+          "name": "bars",
+          "does": "縦長の成分数"
+        }
+      },
+      "does": "細長い成分が十分な数だけ並んでいれば、まとめて傾きのある長方形で囲みます。数字と文字は別のマスクに残します。",
+      "args": {
+        "min_height": 0.12,
+        "max_aspect": 0.26,
+        "min_bars": 20
+      }
+    },
+    {
+      "call": "Canny/image",
+      "inputs": {
+        "image": "@glyphs"
+      },
+      "outputs": {
+        "@edges": "p27"
+      },
+      "args": {
+        "threshold1": 50,
+        "threshold2": 150
+      }
+    },
+    {
+      "code": "steps/previewlabel.py:run",
+      "inputs": {
+        "image": "image",
+        "edges": "@edges",
+        "quad": "@quad"
+      },
+      "outputs": {
+        "@marked": {
+          "info": "bgr_image",
+          "unit": "image",
+          "attrs": {
+            "frame": "camera"
+          },
+          "name": "marked",
+          "does": "2つの出力を一緒に確認する画像",
+          "dtype": "u8"
+        }
+      },
+      "does": "文字の輪郭は橙色、バーのまとまりだけを青枠で示します。",
+      "args": {}
+    }
+  ],
+  "results": {
+    "文字の輪郭": "@edges",
+    "バーコードの四隅": "@quad",
+    "重ね合わせ": "@marked"
+  },
+  "sections": [
+    {
+      "id": "stock",
+      "name": "ラベルを切り出す",
+      "steps": [
+        "@white",
+        "@borders",
+        "@boxes",
+        "@paper"
+      ],
+      "does": "明るく彩度の低い部分を紙とみなします。影のある印字を残すため、最も大きな長方形を求めてから余白を削ります。",
+      "keeps": [
+        "c-ebea47"
+      ],
+      "rules": [],
+      "assumes": [],
+      "expects": [],
+      "takes": [
+        "image"
+      ],
+      "gives": {
+        "@paper": {
+          "info": "region_mask",
+          "unit": "image",
+          "attrs": {
+            "frame": "camera"
+          },
+          "dtype": "u8",
+          "does": "余白を除いた用紙"
+        }
+      }
+    },
+    {
+      "id": "stripes",
+      "name": "バーと文字を分ける",
+      "steps": [
+        "@gray",
+        "@dark",
+        "@ink",
+        "@labels",
+        "@glyphs",
+        "@quad",
+        "@bars"
+      ],
+      "does": "用紙の内側で印字を二値化します。各成分の高さと縦横比で、縦長のバーを隣の文字から分けます。",
+      "keeps": [
+        "c-fbbbf3",
+        "c-09bba0"
+      ],
+      "rules": [],
+      "assumes": [],
+      "expects": [],
+      "takes": [
+        "image",
+        "@paper"
+      ],
+      "gives": {
+        "@glyphs": {
+          "info": "region_mask",
+          "unit": "image",
+          "attrs": {
+            "frame": "camera"
+          },
+          "dtype": "u8",
+          "does": "バーを除いた文字"
+        },
+        "@quad": {
+          "info": "floating_array",
+          "unit": "image",
+          "attrs": {},
+          "dtype": "f64",
+          "does": "バーの四隅の座標または空の配列",
+          "role": "final"
+        }
+      }
+    },
+    {
+      "id": "edge",
+      "name": "文字の輪郭を返す",
+      "steps": [
+        "@edges",
+        "@marked"
+      ],
+      "does": "文字マスクから Canny で輪郭を取ります。重ね合わせの線だけを太くし、出力する二値画像は元の解像度を保ちます。",
+      "keeps": [
+        "c-c516cc",
+        "c-3d2329",
+        "c-704327",
+        "c-bf85c2"
+      ],
+      "rules": [],
+      "assumes": [],
+      "expects": [],
+      "takes": [
+        "@glyphs",
+        "image",
+        "@quad"
+      ],
+      "gives": {
+        "@edges": {
+          "info": "edge_map",
+          "unit": "image",
+          "attrs": {
+            "frame": "camera"
+          },
+          "dtype": "u8",
+          "does": "バーの下の数字を含む文字の輪郭を、黒地に白線で表します。",
+          "role": "final"
+        },
+        "@marked": {
+          "info": "bgr_image",
+          "unit": "image",
+          "attrs": {
+            "frame": "camera"
+          },
+          "dtype": "u8",
+          "does": "2つの出力を一緒に確認する画像",
+          "role": "display"
+        }
+      }
+    }
+  ],
+  "files": {
+    "steps/area.py": "import numpy as np\nimport cv2 as cv\ndef run(rects, image, inset):\n    (cx,cy),(w,h),ang=max(rects,key=lambda b:b[1][0]*b[1][1])\n    if w*h<image.shape[0]*image.shape[1]*.22 or min(w,h)<2*inset:\n        raise ValueError(\"No large white label\")\n    pts=cv.boxPoints(((cx,cy),(w-2*inset,h-2*inset),ang))\n    return cv.fillConvexPoly(np.zeros(image.shape[:2],np.uint8),np.rint(pts).astype(np.int32),255)\n",
+    "steps/separate.py": "import cv2 as cv\nimport numpy as np\ndef run(labels, min_height, max_aspect, min_bars):\n    ys,xs=np.nonzero(labels)\n    ids=labels[ys,xs]\n    n=int(labels.max())+1\n    x0=np.full(n,labels.shape[1]); x1=np.zeros(n,int)\n    y0=np.full(n,labels.shape[0]); y1=np.zeros(n,int)\n    np.minimum.at(x0,ids,xs);np.maximum.at(x1,ids,xs)\n    np.minimum.at(y0,ids,ys);np.maximum.at(y1,ids,ys)\n    h=y1-y0+1; w=x1-x0+1\n    bars=(h>=min_height*labels.shape[0])&(w<max_aspect*h)\n    bars[0]=False\n    pts=[];count=int(bars.sum())\n    if count>=min_bars:\n        dots=cv.findNonZero(bars[labels].astype(np.uint8))\n        rect=cv.minAreaRect(dots)\n        pts=cv.boxPoints(rect).tolist()\n    else:\n        count=0;bars[:]=False\n    keep=(~bars)&(np.bincount(ids,minlength=n)>=16)\n    keep[0]=False\n    return dict(glyphs=keep[labels].astype(np.uint8)*255,quad=np.array(pts,dtype=float).reshape(-1,2),bars=count)\n",
+    "steps/previewlabel.py": "import cv2 as cv\nimport numpy as np\ndef run(image,edges,quad):\n    out=image.copy()\n    out[cv.dilate(edges,None)>0]=(9,127,225)\n    if len(quad):\n        cv.polylines(out,[np.rint(quad).astype(np.int32)],True,(207,138,10),5,cv.LINE_AA)\n    return out\n"
+  },
+  "departs": []
+}

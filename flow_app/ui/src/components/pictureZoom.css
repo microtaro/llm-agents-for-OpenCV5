@@ -1,0 +1,53 @@
+.review-enlarge {
+  display: block;
+  position: relative;
+  width: 100%;
+  cursor: zoom-in;
+}
+.review-enlarge:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}
+.review-lens {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  border-radius: 4px;
+  padding: 2px;
+  color: white;
+  background: rgb(0 0 0 / 65%);
+  pointer-events: none;
+}
+.review-cell .review-enlarge:not(:hover, :focus-visible) .review-lens {
+  opacity: 0;
+}
+.review-zoom {
+  container-type: size;
+  background: #101418;
+  cursor: grab;
+  user-select: none;
+}
+.review-zoom:active {
+  cursor: grabbing;
+}
+.review-zoom > span {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+}
+.review-zoom .review-photo,
+.review-zoom .review-thumbnail,
+.review-zoom img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+  pointer-events: none;
+}
+.review-zoom .review-thumbnail [data-preview] {
+  pointer-events: auto;
+}
+.review-enlarge:has([data-zoom-surface] > span > img) {
+  width: fit-content;
+  max-width: 100%;
+}

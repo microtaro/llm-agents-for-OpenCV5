@@ -1,0 +1,326 @@
+[
+  {
+    "plan": {
+      "text": "ArUco方式で画像内のQRコードを検出し、各コードの四隅と読取文字を取得する。\n各枠の中心が左にある順に四隅と文字列を並べ、読めた個数を出力する。",
+      "goal": "2つの部品の識別子を左から順に読み取る。枠だけ検出したものは読取数に含めない。",
+      "leave_out": [],
+      "label_definitions": [
+        {
+          "name": "QRコード",
+          "shape": "image",
+          "scope": "image",
+          "parent": null,
+          "description": "",
+          "attributes": []
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "steps": [
+        {
+          "call": "QRCodeDetectorAruco/default",
+          "inputs": {},
+          "args": {},
+          "outputs": {
+            "@1": "QRCodeDetectorAruco/default/retval"
+          }
+        },
+        {
+          "call": "GraphicalCodeDetector.detectAndDecodeMulti/aruco_qr",
+          "inputs": {
+            "self": "@1",
+            "img": "image"
+          },
+          "args": {},
+          "outputs": {
+            "@2": "GraphicalCodeDetector.detectAndDecodeMulti/aruco_qr/points",
+            "@3": "GraphicalCodeDetector.detectAndDecodeMulti/aruco_qr/decoded_info"
+          }
+        },
+        {
+          "call": "order_labelled_quads/default",
+          "inputs": {
+            "points": "@2",
+            "labels": "@3"
+          },
+          "args": {},
+          "outputs": {
+            "@4": "order_labelled_quads/default/sorted_points",
+            "@5": "order_labelled_quads/default/texts",
+            "@6": "order_labelled_quads/default/count"
+          }
+        }
+      ],
+      "inputs": {
+        "image": {
+          "info": "gray_image",
+          "unit": "image",
+          "attrs": {},
+          "dtype": "u8"
+        }
+      },
+      "results": {
+        "コードの位置": "@4",
+        "読取文字": "@5",
+        "読取数": "@6"
+      },
+      "files": {},
+      "sections": [
+        {
+          "id": "read",
+          "name": "コードの位置と文字を得る",
+          "does": "ArUco方式で画像内のQRコードを検出し、各コードの四隅と読取文字を取得する。",
+          "takes": [
+            "image"
+          ],
+          "gives": {
+            "@2": {
+              "info": "qr_many_corners",
+              "unit": "batch",
+              "attrs": {},
+              "dtype": "f32",
+              "range": [
+                -3.4028234663852886e+38,
+                3.4028234663852886e+38
+              ],
+              "does": "複数のQRコードの四隅。未検出時は空。"
+            },
+            "@3": {
+              "info": "qr_many_text",
+              "unit": "batch",
+              "attrs": {},
+              "does": "QRの復号文字列の列"
+            }
+          },
+          "steps": [
+            "@1",
+            "@2",
+            "@3"
+          ],
+          "keeps": [
+            "c-802bf6"
+          ],
+          "rules": [
+            "ArUco方式で画像内のQRコードを検出し、各コードの四隅と読取文字を取得する。"
+          ],
+          "assumes": [],
+          "uses": [],
+          "expects": []
+        },
+        {
+          "id": "order",
+          "name": "左から順に並べて数える",
+          "does": "各枠の中心が左にある順に四隅と文字列を並べ、読めた個数を出力する。",
+          "takes": [
+            "@2",
+            "@3"
+          ],
+          "gives": {
+            "@4": {
+              "info": "qr_many_corners",
+              "unit": "batch",
+              "attrs": {},
+              "dtype": "f32",
+              "range": [
+                -3.4028234663852886e+38,
+                3.4028234663852886e+38
+              ],
+              "does": "複数のQRコードの四隅。未検出時は空。"
+            },
+            "@5": {
+              "info": "qr_many_text",
+              "unit": "batch",
+              "attrs": {},
+              "does": "QRの復号文字列の列"
+            },
+            "@6": {
+              "info": "read_label_count",
+              "unit": "batch",
+              "attrs": {},
+              "does": "復号できた文字列の数。未読の位置を除く。"
+            }
+          },
+          "steps": [
+            "@4",
+            "@5",
+            "@6"
+          ],
+          "keeps": [
+            "c-9f999f"
+          ],
+          "rules": [
+            "各枠の中心が左にある順に四隅と文字列を並べ、読めた個数を出力する。"
+          ],
+          "assumes": [],
+          "uses": [],
+          "expects": []
+        }
+      ],
+      "departs": []
+    },
+    "reason": "ArUco方式で複数のコードを復号する"
+  },
+  {
+    "plan": {
+      "text": "標準方式で画像内のQRコードを検出し、各コードの四隅と読取文字を取得する。\n各枠の中心が左にある順に四隅と文字列を並べ、読めた個数を出力する。",
+      "goal": "2つの部品の識別子を左から順に読み取る。枠だけ検出したものは読取数に含めない。",
+      "leave_out": [],
+      "label_definitions": [
+        {
+          "name": "QRコード",
+          "shape": "image",
+          "scope": "image",
+          "parent": null,
+          "description": "",
+          "attributes": []
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "steps": [
+        {
+          "call": "QRCodeDetector/default",
+          "inputs": {},
+          "args": {},
+          "outputs": {
+            "@1": "QRCodeDetector/default/retval"
+          }
+        },
+        {
+          "call": "GraphicalCodeDetector.detectAndDecodeMulti/qr",
+          "inputs": {
+            "self": "@1",
+            "img": "image"
+          },
+          "args": {},
+          "outputs": {
+            "@2": "GraphicalCodeDetector.detectAndDecodeMulti/qr/points",
+            "@3": "GraphicalCodeDetector.detectAndDecodeMulti/qr/decoded_info"
+          }
+        },
+        {
+          "call": "order_labelled_quads/default",
+          "inputs": {
+            "points": "@2",
+            "labels": "@3"
+          },
+          "args": {},
+          "outputs": {
+            "@4": "order_labelled_quads/default/sorted_points",
+            "@5": "order_labelled_quads/default/texts",
+            "@6": "order_labelled_quads/default/count"
+          }
+        }
+      ],
+      "inputs": {
+        "image": {
+          "info": "gray_image",
+          "unit": "image",
+          "attrs": {},
+          "dtype": "u8"
+        }
+      },
+      "results": {
+        "コードの位置": "@4",
+        "読取文字": "@5",
+        "読取数": "@6"
+      },
+      "files": {},
+      "sections": [
+        {
+          "id": "read",
+          "name": "コードの位置と文字を得る",
+          "does": "標準方式で画像内のQRコードを検出し、各コードの四隅と読取文字を取得する。",
+          "takes": [
+            "image"
+          ],
+          "gives": {
+            "@2": {
+              "info": "qr_many_corners",
+              "unit": "batch",
+              "attrs": {},
+              "dtype": "f32",
+              "range": [
+                -3.4028234663852886e+38,
+                3.4028234663852886e+38
+              ],
+              "does": "複数のQRコードの四隅。未検出時は空。"
+            },
+            "@3": {
+              "info": "qr_many_text",
+              "unit": "batch",
+              "attrs": {},
+              "does": "QRの復号文字列の列"
+            }
+          },
+          "steps": [
+            "@1",
+            "@2",
+            "@3"
+          ],
+          "keeps": [
+            "c-2cf074"
+          ],
+          "rules": [
+            "標準方式で画像内のQRコードを検出し、各コードの四隅と読取文字を取得する。"
+          ],
+          "assumes": [],
+          "uses": [],
+          "expects": []
+        },
+        {
+          "id": "order",
+          "name": "左から順に並べて数える",
+          "does": "各枠の中心が左にある順に四隅と文字列を並べ、読めた個数を出力する。",
+          "takes": [
+            "@2",
+            "@3"
+          ],
+          "gives": {
+            "@4": {
+              "info": "qr_many_corners",
+              "unit": "batch",
+              "attrs": {},
+              "dtype": "f32",
+              "range": [
+                -3.4028234663852886e+38,
+                3.4028234663852886e+38
+              ],
+              "does": "複数のQRコードの四隅。未検出時は空。"
+            },
+            "@5": {
+              "info": "qr_many_text",
+              "unit": "batch",
+              "attrs": {},
+              "does": "QRの復号文字列の列"
+            },
+            "@6": {
+              "info": "read_label_count",
+              "unit": "batch",
+              "attrs": {},
+              "does": "復号できた文字列の数。未読の位置を除く。"
+            }
+          },
+          "steps": [
+            "@4",
+            "@5",
+            "@6"
+          ],
+          "keeps": [
+            "c-9f999f"
+          ],
+          "rules": [
+            "各枠の中心が左にある順に四隅と文字列を並べ、読めた個数を出力する。"
+          ],
+          "assumes": [],
+          "uses": [],
+          "expects": []
+        }
+      ],
+      "departs": []
+    },
+    "reason": "標準方式で複数のコードを復号する"
+  }
+]

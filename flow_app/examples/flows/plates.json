@@ -1,0 +1,974 @@
+[
+  {
+    "reason": "明るいプレートで使ったしきい値182で別の画像を測定",
+    "plan": {
+      "text": "各画像で白いプレートの外周に接する回転矩形を測り、中心のx座標が小さい順に「回転矩形」と「傾き」の2配列と、画像ごとの「プレートの個数」を出す。回転矩形は［［中心x, 中心y］, ［幅, 高さ］, 角度］。原画像左上を原点とし、xは右、yは下、位置と寸法はpx。幅を長辺、高さを短辺にそろえ、角度と傾きはともに右を0°、時計回りを正として−90°以上90°未満で表す。垂直は−90°。プレートがない画像は両配列を空、個数を0とする。ギャラリーでは同じ回転矩形の四隅と各測定値を「白いプレート」に示す。",
+      "goal": "全8枚で白いプレート1枚につき外周に沿う回転矩形1個と長辺の傾き1個を対応させ、見落としと余分な検出の両方を防ぐ。\n左からの並び、角度の符号と範囲、両配列の長さと個数の一致を、0個の画像も含めて全件で確かめる。",
+      "leave_out": [
+        "プレート内部の穴は無視し、別の物として数えず、外周の測定にも含めない。"
+      ],
+      "label_definitions": [
+        {
+          "attributes": [
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "中心x_px",
+              "scope": "image",
+              "type": "number"
+            },
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "中心y_px",
+              "scope": "image",
+              "type": "number"
+            },
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "幅_px",
+              "scope": "image",
+              "type": "number"
+            },
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "高さ_px",
+              "scope": "image",
+              "type": "number"
+            },
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "傾き_deg",
+              "scope": "image",
+              "type": "number"
+            }
+          ],
+          "description": "",
+          "name": "白いプレート",
+          "parent": null,
+          "scope": "image",
+          "shape": "polygon"
+        },
+        {
+          "attributes": [
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "プレートの個数",
+              "scope": "image",
+              "type": "number"
+            }
+          ],
+          "description": "",
+          "name": "プレートの個数",
+          "parent": null,
+          "scope": "image",
+          "shape": "image"
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "departs": [],
+      "files": {
+        "steps/long_side.py": "def run(rects, quarter_turn_deg):\n    boxes = []\n    for (x, y), (w, h), angle in rects:\n        if h > w:\n            w, h = h, w\n            angle += quarter_turn_deg\n        tilt = (angle + quarter_turn_deg) % (2 * quarter_turn_deg) - quarter_turn_deg\n        boxes.append(((float(x), float(y)), (float(w), float(h)), float(tilt)))\n    boxes.sort(key=lambda box: box[0][0])\n    return {\"boxes\": boxes, \"angles\": [box[2] for box in boxes], \"count\": len(boxes)}\n",
+        "steps/plate_items.py": "import numpy as np\n\ndef run(boxes, corners):\n    plates, lines = [], []\n    for ((x, y), (w, h), angle), vertices in zip(boxes, corners, strict=True):\n        points = np.asarray(vertices).reshape(-1, 2)\n        attrs = {\"中心x_px\": x, \"中心y_px\": y, \"幅_px\": w, \"高さ_px\": h, \"傾き_deg\": angle}\n        plates.append({\"points\": points.tolist(), \"attributes\": attrs})\n        lines.append(np.rint(points).astype(np.int32))\n    return {\"plates\": plates, \"lines\": lines}\n"
+      },
+      "inputs": {
+        "image": {
+          "attrs": {
+            "color_space": "bgr",
+            "frame": "camera"
+          },
+          "dtype": "u8",
+          "info": "bgr_image",
+          "unit": "image"
+        }
+      },
+      "results": {
+        "プレートの個数": "@7",
+        "傾き": "@6",
+        "回転矩形": "@5",
+        "回転矩形の確認画像": "@11",
+        "白いプレート": "@9"
+      },
+      "sections": [
+        {
+          "assumes": [],
+          "does": "cvtColorで原画像をグレーにし、thresholdで輝度が182を超える画素を白にする。元の明るい12枚で確認した背景・文字の上限151と白い面の下限213の中間を用いる。",
+          "expects": [
+            {
+              "max": 0.5,
+              "measure": "fraction",
+              "min": 0,
+              "on": "@2"
+            }
+          ],
+          "gives": {
+            "@2": {
+              "attrs": {
+                "frame": "camera",
+                "polarity": "bright_objects",
+                "segmentation": "fixed",
+                "threshold_method": "fixed",
+                "threshold_operation": "binary"
+              },
+              "does": "白いプレート面が255、背景と穴が0のマスク。",
+              "info": "region_mask",
+              "unit": "image"
+            }
+          },
+          "id": "white",
+          "keeps": [
+            "c-c70ccd"
+          ],
+          "name": "白い面を背景から分ける",
+          "rules": [
+            "原画像と同じ寸法で白い面を残す。背景が過半を占め、プレートがなければ全面が黒でよい。"
+          ],
+          "steps": [
+            "@1",
+            "@2"
+          ],
+          "takes": [
+            "image"
+          ],
+          "uses": [
+            "convert_color",
+            "separate_by_value"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "findContoursで最も外側の輪郭だけを取り、直線部は端点を残す。内側の穴を別の輪郭にしない。",
+          "expects": [
+            {
+              "measure": "count",
+              "min": 0,
+              "on": "@3"
+            }
+          ],
+          "gives": {
+            "@3": {
+              "attrs": {
+                "contour_approximation": "simple",
+                "contour_retrieval": "external",
+                "frame": "camera"
+              },
+              "does": "原画像上の白い面ごとの外周。",
+              "info": "outer_contour",
+              "unit": "component"
+            }
+          },
+          "id": "outside",
+          "keeps": [
+            "c-3e5976"
+          ],
+          "name": "穴を無視して外周をたどる",
+          "rules": [
+            "白い面1つにつき外周を1本取り、白い面がなければ空の一覧を渡す。"
+          ],
+          "steps": [
+            "@3"
+          ],
+          "takes": [
+            "@2"
+          ],
+          "uses": [
+            "trace_outlines"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "minAreaRectで各外周を囲う最小面積の回転矩形を求め、原画像上の中心、2辺の長さと幅方向の角度を得る。",
+          "expects": [
+            {
+              "measure": "count",
+              "min": 0,
+              "on": "@4"
+            }
+          ],
+          "gives": {
+            "@4": {
+              "attrs": {
+                "frame": "camera"
+              },
+              "does": "外周ごとの回転矩形。OpenCVが返す幅・高さと角度。",
+              "info": "rotated_bbox",
+              "unit": "component"
+            }
+          },
+          "id": "fit",
+          "keeps": [
+            "c-c70ccd",
+            "c-ca92de",
+            "c-e43279"
+          ],
+          "name": "外周に回転矩形を当てはめる",
+          "rules": [
+            "原点は左上、xは右向き、yは下向き。中心と長さの単位はpx。",
+            "外周の数だけ矩形を返す。長辺と短辺の区別は次のロジックで行う。"
+          ],
+          "steps": [
+            "@4"
+          ],
+          "takes": [
+            "@3"
+          ],
+          "uses": [
+            "fit_shape"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "高さのほうが長い場合は2辺を交換し角度に90°を足す。180°周期で−90°以上90°未満にそろえ、中心xの昇順に並べた矩形から傾きの配列と個数を得る。",
+          "expects": [
+            {
+              "measure": "count",
+              "min": 0,
+              "on": "@5"
+            },
+            {
+              "measure": "count",
+              "min": 0,
+              "on": "@6"
+            },
+            {
+              "measure": "value",
+              "min": 0,
+              "on": "@7"
+            }
+          ],
+          "gives": {
+            "@5": {
+              "attrs": {
+                "frame": "camera"
+              },
+              "does": "中心x昇順の回転矩形。中心と寸法はpxで幅は長辺、角度は度。",
+              "info": "rotated_bbox",
+              "unit": "component"
+            },
+            "@6": {
+              "attrs": {},
+              "does": "回転矩形に対応する長辺の傾きの配列（度）。",
+              "info": "floating_array",
+              "unit": "image"
+            },
+            "@7": {
+              "attrs": {},
+              "does": "回転矩形の個数。",
+              "info": "component_count",
+              "unit": "image"
+            }
+          },
+          "id": "tilt",
+          "keeps": [
+            "c-c70ccd",
+            "c-ca92de",
+            "c-e43279",
+            "c-93d301",
+            "c-a0e0ad",
+            "c-99fb95"
+          ],
+          "name": "長辺の傾きを左から順に出す",
+          "rules": [
+            "各要素は［［中心x, 中心y］, ［幅＝長辺, 高さ＝短辺］, 角度］。右を0°、時計回りを正、垂直を−90°とする。",
+            "同じ順の傾き配列には矩形と同じ角度を入れる。両配列の長さを個数とし、0個ならいずれも空配列。"
+          ],
+          "steps": [
+            "@5",
+            "@6",
+            "@7"
+          ],
+          "takes": [
+            "@4"
+          ],
+          "uses": []
+        },
+        {
+          "assumes": [],
+          "does": "boxPointsで左から順に四隅を求め、各プレートの測定値と組み合わせる。polylinesで原画像に緑の閉じた線を重ねる。",
+          "expects": [
+            {
+              "measure": "count",
+              "min": 0,
+              "on": "@9"
+            }
+          ],
+          "gives": {
+            "@11": {
+              "attrs": {
+                "color_space": "bgr",
+                "frame": "camera"
+              },
+              "does": "原寸の画像に回転矩形だけを緑で重ねた確認画像。",
+              "info": "drawn_image",
+              "unit": "image"
+            },
+            "@9": {
+              "does": "回転矩形の四隅、中心x・y、幅、高さ、傾き。",
+              "result_only": true
+            }
+          },
+          "id": "view",
+          "keeps": [
+            "c-b4697e",
+            "c-e43279"
+          ],
+          "name": "測定値と四隅を原画像で照合する",
+          "rules": [
+            "四隅と数値は同じ矩形から取り、描画用の座標だけを画素に丸める。",
+            "確認画像は原画像と同じ大きさと向き。0個の場合は何も描かない。"
+          ],
+          "steps": [
+            "@8",
+            "@10",
+            "@9",
+            "@11"
+          ],
+          "takes": [
+            "image",
+            "@5"
+          ],
+          "uses": [
+            "fit_shape",
+            "draw_shapes"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "args": {},
+          "call": "cvtColor/bgr2gray",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@1": "p19"
+          }
+        },
+        {
+          "args": {
+            "thresh": 182
+          },
+          "call": "threshold/binary",
+          "inputs": {
+            "src": "@1"
+          },
+          "outputs": {
+            "@2": "p20"
+          }
+        },
+        {
+          "args": {},
+          "call": "findContours/external",
+          "inputs": {
+            "image": "@2"
+          },
+          "outputs": {
+            "@3": "p01"
+          }
+        },
+        {
+          "args": {},
+          "call": "minAreaRect/each",
+          "inputs": {
+            "points": "@3"
+          },
+          "outputs": {
+            "@4": "minAreaRect/each.rotated_bbox"
+          }
+        },
+        {
+          "args": {
+            "quarter_turn_deg": 90
+          },
+          "code": "steps/long_side.py:run",
+          "does": "表には回転矩形を長辺基準に直して中心x順に並べる関数がない。高さが長ければ幅と高さを交換して角度に直角分を加え、半回転を周期に正規化する。並べた矩形から傾き配列と個数を取り出す。",
+          "inputs": {
+            "rects": "@4"
+          },
+          "outputs": {
+            "@5": {
+              "attrs": {
+                "frame": "camera"
+              },
+              "does": "中心x昇順の回転矩形。中心と寸法はpxで幅は長辺、角度は度。",
+              "info": "rotated_bbox",
+              "name": "boxes",
+              "unit": "component"
+            },
+            "@6": {
+              "attrs": {},
+              "does": "回転矩形に対応する長辺の傾きの配列（度）。",
+              "info": "floating_array",
+              "name": "angles",
+              "unit": "image"
+            },
+            "@7": {
+              "attrs": {},
+              "does": "回転矩形の個数。",
+              "info": "component_count",
+              "name": "count",
+              "unit": "image"
+            }
+          }
+        },
+        {
+          "args": {},
+          "call": "boxPoints/each",
+          "inputs": {
+            "box": "@5"
+          },
+          "outputs": {
+            "@8": "boxPoints/each.convex_polygon"
+          }
+        },
+        {
+          "args": {},
+          "code": "steps/plate_items.py:run",
+          "does": "表には四隅と数値を1個ずつギャラリーの属性にまとめる関数がない。四隅と測定値を同じ順で組にし、描画用だけ整数の点列にする。",
+          "inputs": {
+            "boxes": "@5",
+            "corners": "@8"
+          },
+          "outputs": {
+            "@10": {
+              "attrs": {
+                "frame": "camera"
+              },
+              "does": "輪郭線を重ねるために四隅を最寄りの画素に丸めた点列。",
+              "dtype": "s32",
+              "info": "contour",
+              "name": "lines",
+              "unit": "component"
+            },
+            "@9": {
+              "does": "回転矩形の四隅、中心x・y、幅、高さ、傾き。",
+              "name": "plates",
+              "result_only": true
+            }
+          }
+        },
+        {
+          "args": {
+            "color": [
+              45,
+              215,
+              40
+            ],
+            "lineType": 16,
+            "shift": 0,
+            "thickness": 2
+          },
+          "call": "polylines/closed",
+          "inputs": {
+            "img": "image",
+            "pts": "@10"
+          },
+          "outputs": {
+            "@11": "polylines_closed_img"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "reason": "暗いプレートも含めるため、しきい値を148に変更。測定の定義、出力の並びは共通",
+    "plan": {
+      "text": "各画像で、暗めに写ったものも含めて白いプレートの外周に接する回転矩形を測り、中心のx座標が小さい順に「回転矩形」と「傾き」の2配列と、画像ごとの「プレートの個数」を出す。回転矩形は［［中心x, 中心y］, ［幅, 高さ］, 角度］。原画像左上を原点とし、xは右、yは下、位置と寸法はpx。幅を長辺、高さを短辺にそろえ、角度と傾きはともに右を0°、時計回りを正として−90°以上90°未満で表す。垂直は−90°。プレートがない画像は両配列を空、個数を0とする。ギャラリーでは同じ回転矩形の四隅と各測定値を「白いプレート」に示す。「回転矩形の確認画像」には原画像と同じ大きさと向きで、検出した回転矩形を緑で重ねる。",
+      "goal": "全8枚で明るいプレートも暗めのプレートも1個ずつ測り、外周に沿う回転矩形と長辺の傾きを対応させる。画像名や位置に依存せず、見落としと余分な検出の両方を防ぐ。\n全画像で中心xの昇順、角度の符号と範囲、両配列の長さと個数の一致を確かめ、プレートがない画像では空の両配列と0個を返す。",
+      "leave_out": [
+        "プレート内部の穴は無視し、別の物として数えず、外周の測定にも含めない。",
+        "背景の小さい部品や文字はプレートに含めず、回転矩形も付けない。"
+      ],
+      "label_definitions": [
+        {
+          "attributes": [
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "中心x_px",
+              "scope": "image",
+              "type": "number"
+            },
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "中心y_px",
+              "scope": "image",
+              "type": "number"
+            },
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "幅_px",
+              "scope": "image",
+              "type": "number"
+            },
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "高さ_px",
+              "scope": "image",
+              "type": "number"
+            },
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "傾き_deg",
+              "scope": "image",
+              "type": "number"
+            }
+          ],
+          "description": "暗めに写ったプレートも含む。外周に接する回転矩形の四隅と、中心・長辺・短辺・長辺の傾きを示す。",
+          "name": "白いプレート",
+          "parent": null,
+          "scope": "image",
+          "shape": "polygon"
+        },
+        {
+          "attributes": [
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "プレートの個数",
+              "scope": "image",
+              "type": "number"
+            }
+          ],
+          "description": "",
+          "name": "プレートの個数",
+          "parent": null,
+          "scope": "image",
+          "shape": "image"
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "departs": [],
+      "files": {
+        "steps/long_side.py": "def run(rects, quarter_turn_deg):\n    boxes = []\n    for (x, y), (w, h), angle in rects:\n        if h > w:\n            w, h = h, w\n            angle += quarter_turn_deg\n        tilt = (angle + quarter_turn_deg) % (2 * quarter_turn_deg) - quarter_turn_deg\n        boxes.append(((float(x), float(y)), (float(w), float(h)), float(tilt)))\n    boxes.sort(key=lambda box: box[0][0])\n    return {\"boxes\": boxes, \"angles\": [box[2] for box in boxes], \"count\": len(boxes)}\n",
+        "steps/plate_items.py": "import numpy as np\n\ndef run(boxes, corners):\n    plates, lines = [], []\n    for ((x, y), (w, h), angle), vertices in zip(boxes, corners, strict=True):\n        points = np.asarray(vertices).reshape(-1, 2)\n        attrs = {\"中心x_px\": x, \"中心y_px\": y, \"幅_px\": w, \"高さ_px\": h, \"傾き_deg\": angle}\n        plates.append({\"points\": points.tolist(), \"attributes\": attrs})\n        lines.append(np.rint(points).astype(np.int32))\n    return {\"plates\": plates, \"lines\": lines}\n"
+      },
+      "inputs": {
+        "image": {
+          "attrs": {
+            "color_space": "bgr",
+            "frame": "camera"
+          },
+          "dtype": "u8",
+          "info": "bgr_image",
+          "unit": "image"
+        }
+      },
+      "results": {
+        "プレートの個数": "@7",
+        "傾き": "@6",
+        "回転矩形": "@5",
+        "回転矩形の確認画像": "@11",
+        "白いプレート": "@9"
+      },
+      "sections": [
+        {
+          "assumes": [],
+          "does": "cvtColorで原画像を8ビットのグレースケールに変換し、thresholdで輝度が148を超える画素を255、残りを0にする。全8枚で背景の文字が消える下限141と暗いプレートが残る上限155の中間を採用する。",
+          "expects": [
+            {
+              "max": 0.5,
+              "measure": "fraction",
+              "min": 0,
+              "on": "@2"
+            }
+          ],
+          "gives": {
+            "@2": {
+              "attrs": {
+                "frame": "camera",
+                "polarity": "bright_objects",
+                "segmentation": "fixed",
+                "threshold_method": "fixed",
+                "threshold_operation": "binary"
+              },
+              "does": "原画像と同じ大きさの二値マスク。暗めのプレートも含む面を255、穴と背景を0とし、外周の抽出に渡す。",
+              "info": "region_mask",
+              "unit": "image"
+            }
+          },
+          "id": "white",
+          "keeps": [
+            "c-9ae1cb",
+            "c-f9acda",
+            "c-047597"
+          ],
+          "name": "白い面を背景から分ける",
+          "rules": [
+            "画像名や位置で条件を変えず、原寸の画像全体で暗めのプレートも残す。穴、背景の小さい部品や文字は黒にする。",
+            "マスクの白い画素は全体の半分以下とし、プレートがないときは全面が黒になる。"
+          ],
+          "steps": [
+            "@1",
+            "@2"
+          ],
+          "takes": [
+            "image"
+          ],
+          "uses": [
+            "convert_color",
+            "separate_by_value"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "findContoursで最も外側の輪郭だけを取り、直線部は端点を残す。内側の穴を別の輪郭にしない。",
+          "expects": [
+            {
+              "measure": "count",
+              "min": 0,
+              "on": "@3"
+            }
+          ],
+          "gives": {
+            "@3": {
+              "attrs": {
+                "contour_approximation": "simple",
+                "contour_retrieval": "external",
+                "frame": "camera"
+              },
+              "does": "原画像上の白い面ごとの外周。",
+              "info": "outer_contour",
+              "unit": "component"
+            }
+          },
+          "id": "outside",
+          "keeps": [
+            "c-3e5976"
+          ],
+          "name": "穴を無視して外周をたどる",
+          "rules": [
+            "白い面1つにつき外周を1本取り、白い面がなければ空の一覧を渡す。"
+          ],
+          "steps": [
+            "@3"
+          ],
+          "takes": [
+            "@2"
+          ],
+          "uses": [
+            "trace_outlines"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "minAreaRectで各外周を囲う最小面積の回転矩形を求め、原画像上の中心、2辺の長さと幅方向の角度を得る。",
+          "expects": [
+            {
+              "measure": "count",
+              "min": 0,
+              "on": "@4"
+            }
+          ],
+          "gives": {
+            "@4": {
+              "attrs": {
+                "frame": "camera"
+              },
+              "does": "外周ごとの回転矩形。OpenCVが返す幅・高さと角度。",
+              "info": "rotated_bbox",
+              "unit": "component"
+            }
+          },
+          "id": "fit",
+          "keeps": [
+            "c-9ae1cb",
+            "c-ca92de",
+            "c-e43279"
+          ],
+          "name": "外周に回転矩形を当てはめる",
+          "rules": [
+            "原点は左上、xは右向き、yは下向き。中心と長さの単位はpx。",
+            "外周の数だけ矩形を返す。長辺と短辺の区別は次のロジックで行う。"
+          ],
+          "steps": [
+            "@4"
+          ],
+          "takes": [
+            "@3"
+          ],
+          "uses": [
+            "fit_shape"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "高さのほうが長い場合は2辺を交換し角度に90°を足す。180°周期で−90°以上90°未満にそろえ、中心xの昇順に並べた矩形から傾きの配列と個数を得る。",
+          "expects": [
+            {
+              "measure": "count",
+              "min": 0,
+              "on": "@5"
+            },
+            {
+              "measure": "count",
+              "min": 0,
+              "on": "@6"
+            },
+            {
+              "measure": "value",
+              "min": 0,
+              "on": "@7"
+            }
+          ],
+          "gives": {
+            "@5": {
+              "attrs": {
+                "frame": "camera"
+              },
+              "does": "中心x昇順の回転矩形。中心と寸法はpxで幅は長辺、角度は度。",
+              "info": "rotated_bbox",
+              "unit": "component"
+            },
+            "@6": {
+              "attrs": {},
+              "does": "回転矩形に対応する長辺の傾きの配列（度）。",
+              "info": "floating_array",
+              "unit": "image"
+            },
+            "@7": {
+              "attrs": {},
+              "does": "回転矩形の個数。",
+              "info": "component_count",
+              "unit": "image"
+            }
+          },
+          "id": "tilt",
+          "keeps": [
+            "c-9ae1cb",
+            "c-ca92de",
+            "c-e43279",
+            "c-93d301",
+            "c-a0e0ad",
+            "c-99fb95"
+          ],
+          "name": "長辺の傾きを左から順に出す",
+          "rules": [
+            "各要素は［［中心x, 中心y］, ［幅＝長辺, 高さ＝短辺］, 角度］。右を0°、時計回りを正、垂直を−90°とする。",
+            "同じ順の傾き配列には矩形と同じ角度を入れる。両配列の長さを個数とし、0個ならいずれも空配列。"
+          ],
+          "steps": [
+            "@5",
+            "@6",
+            "@7"
+          ],
+          "takes": [
+            "@4"
+          ],
+          "uses": []
+        },
+        {
+          "assumes": [],
+          "does": "boxPointsで左から順に四隅を求め、各プレートの測定値と組み合わせる。polylinesで原画像に緑の閉じた線を重ねる。",
+          "expects": [
+            {
+              "measure": "count",
+              "min": 0,
+              "on": "@9"
+            }
+          ],
+          "gives": {
+            "@11": {
+              "attrs": {
+                "color_space": "bgr",
+                "frame": "camera"
+              },
+              "does": "原寸の画像に回転矩形だけを緑で重ねた確認画像。",
+              "info": "drawn_image",
+              "unit": "image"
+            },
+            "@9": {
+              "does": "回転矩形の四隅、中心x・y、幅、高さ、傾き。",
+              "result_only": true
+            }
+          },
+          "id": "view",
+          "keeps": [
+            "c-b4697e",
+            "c-e43279",
+            "c-883086",
+            "c-5725d2"
+          ],
+          "name": "測定値と四隅を原画像で照合する",
+          "rules": [
+            "四隅と数値は同じ矩形から取り、描画用の座標だけを画素に丸める。",
+            "確認画像は原画像と同じ大きさと向き。0個の場合は何も描かない。"
+          ],
+          "steps": [
+            "@8",
+            "@10",
+            "@9",
+            "@11"
+          ],
+          "takes": [
+            "image",
+            "@5"
+          ],
+          "uses": [
+            "fit_shape",
+            "draw_shapes"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "args": {},
+          "call": "cvtColor/bgr2gray",
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@1": "p19"
+          }
+        },
+        {
+          "args": {
+            "thresh": 148
+          },
+          "call": "threshold/binary",
+          "inputs": {
+            "src": "@1"
+          },
+          "outputs": {
+            "@2": "p20"
+          }
+        },
+        {
+          "args": {},
+          "call": "findContours/external",
+          "inputs": {
+            "image": "@2"
+          },
+          "outputs": {
+            "@3": "p01"
+          }
+        },
+        {
+          "args": {},
+          "call": "minAreaRect/each",
+          "inputs": {
+            "points": "@3"
+          },
+          "outputs": {
+            "@4": "minAreaRect/each.rotated_bbox"
+          }
+        },
+        {
+          "args": {
+            "quarter_turn_deg": 90
+          },
+          "code": "steps/long_side.py:run",
+          "does": "表には回転矩形を長辺基準に直して中心x順に並べる関数がない。高さが長ければ幅と高さを交換して角度に直角分を加え、半回転を周期に正規化する。並べた矩形から傾き配列と個数を取り出す。",
+          "inputs": {
+            "rects": "@4"
+          },
+          "outputs": {
+            "@5": {
+              "attrs": {
+                "frame": "camera"
+              },
+              "does": "中心x昇順の回転矩形。中心と寸法はpxで幅は長辺、角度は度。",
+              "info": "rotated_bbox",
+              "name": "boxes",
+              "unit": "component"
+            },
+            "@6": {
+              "attrs": {},
+              "does": "回転矩形に対応する長辺の傾きの配列（度）。",
+              "info": "floating_array",
+              "name": "angles",
+              "unit": "image"
+            },
+            "@7": {
+              "attrs": {},
+              "does": "回転矩形の個数。",
+              "info": "component_count",
+              "name": "count",
+              "unit": "image"
+            }
+          }
+        },
+        {
+          "args": {},
+          "call": "boxPoints/each",
+          "inputs": {
+            "box": "@5"
+          },
+          "outputs": {
+            "@8": "boxPoints/each.convex_polygon"
+          }
+        },
+        {
+          "args": {},
+          "code": "steps/plate_items.py:run",
+          "does": "表には四隅と数値を1個ずつギャラリーの属性にまとめる関数がない。四隅と測定値を同じ順で組にし、描画用だけ整数の点列にする。",
+          "inputs": {
+            "boxes": "@5",
+            "corners": "@8"
+          },
+          "outputs": {
+            "@10": {
+              "attrs": {
+                "frame": "camera"
+              },
+              "does": "輪郭線を重ねるために四隅を最寄りの画素に丸めた点列。",
+              "dtype": "s32",
+              "info": "contour",
+              "name": "lines",
+              "unit": "component"
+            },
+            "@9": {
+              "does": "回転矩形の四隅、中心x・y、幅、高さ、傾き。",
+              "name": "plates",
+              "result_only": true
+            }
+          }
+        },
+        {
+          "args": {
+            "color": [
+              45,
+              215,
+              40
+            ],
+            "lineType": 16,
+            "shift": 0,
+            "thickness": 2
+          },
+          "call": "polylines/closed",
+          "inputs": {
+            "img": "image",
+            "pts": "@10"
+          },
+          "outputs": {
+            "@11": "polylines_closed_img"
+          }
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,649 @@
+[
+  {
+    "reason": "HSVへ変換して、彩度100以上の範囲と画素数を出力",
+    "plan": {
+      "text": "色の鮮やかさを画素ごとに分類する。入力は8ビット3チャンネルのBGR画像。出力の位置と縦横は元画像に合わせる。\n「HSV画像」はOpenCV標準のCOLOR_BGR2HSVで変換した原寸のuint8配列。チャンネル順はH（色相0～179）、S（彩度0～255）、V（明度0～255）。\n「彩度マスク」はSが100以上の画素を255、100未満を0とする原寸1チャンネルのuint8画像。\n「対象画素数」は彩度マスクの白画素数を整数で、「平均彩度」は変換後の全画素のSを平均した値を倍精度で返す。検出枠は作らない。",
+      "goal": "全8枚で、原寸のHSV画像と彩度マスク、対象画素数、平均彩度が指定の計算に一致することを確認する。\nSが100ちょうどの画素を含め、白画素の漏れと余分な抽出の両方を防ぐ。平均にはマスクが黒の画素も含める。",
+      "leave_out": [],
+      "label_definitions": [
+        {
+          "attributes": [
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "対象画素数",
+              "scope": "image",
+              "type": "number"
+            }
+          ],
+          "description": "彩度マスクで255になった画素の総数（画素）",
+          "name": "対象画素数",
+          "parent": null,
+          "scope": "image",
+          "shape": "image"
+        },
+        {
+          "attributes": [
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "平均彩度",
+              "scope": "image",
+              "type": "number"
+            }
+          ],
+          "description": "OpenCV標準HSVのSを全画素で平均した倍精度の値（0～255）",
+          "name": "平均彩度",
+          "parent": null,
+          "scope": "image",
+          "shape": "image"
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "departs": [],
+      "files": {},
+      "inputs": {
+        "image": {
+          "attrs": {},
+          "dtype": "u8",
+          "info": "bgr_image",
+          "range": [
+            0,
+            255
+          ],
+          "unit": "image"
+        }
+      },
+      "results": {
+        "HSV画像": "@1",
+        "対象画素数": "@4",
+        "平均彩度": "@5",
+        "彩度マスク": "@3"
+      },
+      "sections": [
+        {
+          "assumes": [],
+          "does": "8ビットBGRをcv2.cvtColor（COLOR_BGR2HSV）でOpenCV標準のHSV画像に変換し、チャンネル番号1のSを取り出す。",
+          "expects": [
+            {
+              "max": 1,
+              "measure": "fraction",
+              "min": 0,
+              "on": "@2"
+            }
+          ],
+          "gives": {
+            "@1": {
+              "attrs": {
+                "color_space": "hsv"
+              },
+              "does": "入力と同じ縦横のOpenCV標準HSV画像（H、S、Vの順）。",
+              "dtype": "u8",
+              "info": "color_image",
+              "unit": "image"
+            },
+            "@2": {
+              "attrs": {},
+              "does": "HSV画像から取り出した原寸の彩度S（0～255）。",
+              "dtype": "u8",
+              "info": "single_channel_array",
+              "unit": "image"
+            }
+          },
+          "id": "hsv",
+          "keeps": [
+            "c-3f7781",
+            "c-7c3207",
+            "c-6b78aa",
+            "c-1bf9f7"
+          ],
+          "name": "BGRを標準HSVに変換して彩度を取り出す",
+          "rules": [
+            "元画像の縦横と画素位置を保つ。HSV画像はuint8の3チャンネルで、順にHが0～179、SとVが0～255。",
+            "Sは両方の集計に使う原寸の1チャンネルuint8配列。"
+          ],
+          "steps": [
+            "@1",
+            "@2"
+          ],
+          "takes": [
+            "image"
+          ],
+          "uses": [
+            "convert_color"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "cv2.compare（CMP_GE）で各画素のSを100と比較し、100以上を白、100未満を黒にする。",
+          "expects": [
+            {
+              "max": 1,
+              "measure": "fraction",
+              "min": 0,
+              "on": "@3"
+            }
+          ],
+          "gives": {
+            "@3": {
+              "attrs": {
+                "array_comparison": "ge"
+              },
+              "does": "入力と同じ位置でSが100以上のときだけ255となる彩度マスク。",
+              "dtype": "u8",
+              "info": "comparison_mask_u8",
+              "unit": "image"
+            }
+          },
+          "id": "threshold",
+          "keeps": [
+            "c-54a979",
+            "c-7c3207",
+            "c-2b2f09"
+          ],
+          "name": "彩度が100以上の画素を白にする",
+          "rules": [
+            "彩度マスクは原寸・1チャンネルのuint8画像。白は255、黒は0。",
+            "HとVは判定に使わない。全面が白または黒の画像も有効とする。"
+          ],
+          "steps": [
+            "@3"
+          ],
+          "takes": [
+            "@2"
+          ],
+          "uses": [
+            "separate_by_value"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "cv2.countNonZeroで彩度マスクの白画素を数える。平均彩度は二値化前のSをNumPyのmeanで全画素にわたって倍精度で平均する。",
+          "expects": [
+            {
+              "measure": "value",
+              "min": 0,
+              "on": "@4"
+            },
+            {
+              "max": 255,
+              "measure": "value",
+              "min": 0,
+              "on": "@5"
+            }
+          ],
+          "gives": {
+            "@4": {
+              "attrs": {
+                "array_statistic": "nonzero_count"
+              },
+              "does": "彩度マスク内の白画素数（画素）。",
+              "dtype": "s32",
+              "info": "integer_scalar",
+              "unit": "batch"
+            },
+            "@5": {
+              "attrs": {
+                "array_statistic": "mean"
+              },
+              "does": "全画素のSの算術平均（float64、0～255）。",
+              "dtype": "f64",
+              "info": "numeric_scalar",
+              "unit": "batch"
+            }
+          },
+          "id": "stats",
+          "keeps": [
+            "c-6c24e0",
+            "c-acb995",
+            "c-9d837e",
+            "c-074c3f"
+          ],
+          "name": "白画素数と全画素の平均彩度を求める",
+          "rules": [
+            "対象画素数はマスクの値が255の画素数を表す整数。白画素がなければ0。",
+            "平均彩度はSの総和を元画像の全画素数で割った倍精度の値。マスクが黒の画素も含める。",
+            "検出枠は作らず、数値は画像ごとに1つずつ返す。"
+          ],
+          "steps": [
+            "@4",
+            "@5"
+          ],
+          "takes": [
+            "@3",
+            "@2"
+          ],
+          "uses": [
+            "measure_parts"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "args": {},
+          "call": "cvtColor/bgr2hsv",
+          "input_specs": {
+            "src": "bgr_image"
+          },
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@1": "cvtColor_bgr2hsv_dst"
+          }
+        },
+        {
+          "args": {
+            "index": 1
+          },
+          "call": "numpy/channel_plane",
+          "input_specs": {
+            "src": "color_image"
+          },
+          "inputs": {
+            "src": "@1"
+          },
+          "outputs": {
+            "@2": "numpy/channel_plane.result"
+          }
+        },
+        {
+          "args": {
+            "src2": 100
+          },
+          "call": "compare/ge_array_scalar",
+          "input_specs": {
+            "src1": "numeric_array"
+          },
+          "inputs": {
+            "src1": "@2"
+          },
+          "outputs": {
+            "@3": "compare_ge_array_scalar_dst"
+          }
+        },
+        {
+          "args": {},
+          "call": "countNonZero/array",
+          "input_specs": {
+            "src": "comparison_mask_u8"
+          },
+          "inputs": {
+            "src": "@3"
+          },
+          "outputs": {
+            "@4": "countNonZero_array_retval"
+          }
+        },
+        {
+          "args": {},
+          "call": "numpy/mean_all",
+          "input_specs": {
+            "src": "numeric_array"
+          },
+          "inputs": {
+            "src": "@2"
+          },
+          "outputs": {
+            "@5": "numpy_mean_all_dst"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "reason": "暗い色を除くため、明度130以上の条件を追加。HSV画像と全画素の平均彩度は共通",
+    "plan": {
+      "text": "色の鮮やかさと明るさで画素を分類する。入力は8ビット3チャンネルのBGR画像。出力の位置と縦横は元画像に合わせる。\n「HSV画像」はOpenCV標準のCOLOR_BGR2HSVで変換した原寸のuint8配列。チャンネル順はH（色相0～179）、S（彩度0～255）、V（明度0～255）。\n「彩度マスク」はSが100以上かつVが130以上の画素を255、ほかを0とする原寸1チャンネルのuint8画像。\n「対象画素数」は彩度マスクの白画素数を整数で、「平均彩度」は変換後の全画素のSを平均した値を倍精度で返す。検出枠は作らない。",
+      "goal": "全8枚でS≧100かつV≧130の画素だけを白にし、対象画素数を白画素数と一致させる。両方の下限を含め、過剰な抽出と取りこぼしをともに防ぐ。\n記録 2 と比較し、4つの出力名と型、原寸のHSV画像の全画素、全画素の平均彩度を変えない。",
+      "leave_out": [
+        "Vが130未満の画素は彩度マスクの白画素と対象画素数から外す。HSV画像と平均彩度には全画素を使う。"
+      ],
+      "label_definitions": [
+        {
+          "attributes": [
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "対象画素数",
+              "scope": "image",
+              "type": "number"
+            }
+          ],
+          "description": "彩度マスクで255になった画素の総数（画素）",
+          "name": "対象画素数",
+          "parent": null,
+          "scope": "image",
+          "shape": "image"
+        },
+        {
+          "attributes": [
+            {
+              "choices": null,
+              "defined_by": "plan",
+              "description": "",
+              "name": "平均彩度",
+              "scope": "image",
+              "type": "number"
+            }
+          ],
+          "description": "OpenCV標準HSVのSを全画素で平均した倍精度の値（0～255）",
+          "name": "平均彩度",
+          "parent": null,
+          "scope": "image",
+          "shape": "image"
+        }
+      ],
+      "acceptance": []
+    },
+    "flow": {
+      "departs": [],
+      "files": {},
+      "inputs": {
+        "image": {
+          "attrs": {},
+          "dtype": "u8",
+          "info": "bgr_image",
+          "range": [
+            0,
+            255
+          ],
+          "unit": "image"
+        }
+      },
+      "results": {
+        "HSV画像": "@1",
+        "対象画素数": "@4",
+        "平均彩度": "@5",
+        "彩度マスク": "@3"
+      },
+      "sections": [
+        {
+          "assumes": [],
+          "does": "8ビットBGRをcv2.cvtColor（COLOR_BGR2HSV）でOpenCV標準のHSV画像に変換し、チャンネル番号1のSを取り出す。",
+          "expects": [
+            {
+              "max": 1,
+              "measure": "fraction",
+              "min": 0,
+              "on": "@2"
+            }
+          ],
+          "gives": {
+            "@1": {
+              "attrs": {
+                "color_space": "hsv"
+              },
+              "does": "入力と同じ縦横のOpenCV標準HSV画像（H、S、Vの順）。",
+              "dtype": "u8",
+              "info": "color_image",
+              "unit": "image"
+            },
+            "@2": {
+              "attrs": {},
+              "does": "HSV画像から取り出した原寸の彩度S（0～255）。",
+              "dtype": "u8",
+              "info": "single_channel_array",
+              "unit": "image"
+            }
+          },
+          "id": "hsv",
+          "keeps": [
+            "c-3f7781",
+            "c-7c3207",
+            "c-6b78aa",
+            "c-1bf9f7"
+          ],
+          "name": "BGRを標準HSVに変換して彩度を取り出す",
+          "rules": [
+            "元画像の縦横と画素位置を保つ。HSV画像はuint8の3チャンネルで、順にHが0～179、SとVが0～255。",
+            "Sは両方の集計に使う原寸の1チャンネルuint8配列。"
+          ],
+          "steps": [
+            "@1",
+            "@2"
+          ],
+          "takes": [
+            "image"
+          ],
+          "uses": [
+            "convert_color"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "標準HSV画像のチャンネル番号2から明度Vを取り出し、彩度SとVの順でcv2.mergeに渡す。cv2.inRangeで下限（100、130）から上限（255、255）までを両端込みで同時に判定する。",
+          "expects": [
+            {
+              "max": 1,
+              "measure": "fraction",
+              "min": 0,
+              "on": "@3"
+            }
+          ],
+          "gives": {
+            "@3": {
+              "attrs": {
+                "array_comparison": "inclusive_range"
+              },
+              "does": "Sが100以上かつVが130以上の画素だけを255、ほかを0とする原寸の彩度マスク。",
+              "dtype": "u8",
+              "info": "comparison_mask_u8",
+              "unit": "image"
+            }
+          },
+          "id": "threshold",
+          "keeps": [
+            "c-ccd676",
+            "c-7c3207",
+            "c-814cf4",
+            "c-e59b7d"
+          ],
+          "name": "彩度100以上かつ明度130以上の画素を白にする",
+          "rules": [
+            "同じ画素でS≧100かつV≧130なら255、どちらかが下限未満なら0。色相Hは問わない。",
+            "原寸の1チャンネルuint8マスクを出力し、同じマスクを白画素の集計にも渡す。全面白と全面黒も有効。"
+          ],
+          "steps": [
+            "@6",
+            "@7",
+            "@8",
+            "@3"
+          ],
+          "takes": [
+            "@2",
+            "@1"
+          ],
+          "uses": [
+            "separate_by_value"
+          ]
+        },
+        {
+          "assumes": [],
+          "does": "cv2.countNonZeroで彩度と明度の両条件を満たすマスクの白画素を数える。平均彩度は条件を適用する前のSをNumPyのmeanで全画素にわたって倍精度で平均する。",
+          "expects": [
+            {
+              "measure": "value",
+              "min": 0,
+              "on": "@4"
+            },
+            {
+              "max": 255,
+              "measure": "value",
+              "min": 0,
+              "on": "@5"
+            }
+          ],
+          "gives": {
+            "@4": {
+              "attrs": {
+                "array_statistic": "nonzero_count"
+              },
+              "does": "彩度マスク内の白画素数（画素）。",
+              "dtype": "s32",
+              "info": "integer_scalar",
+              "unit": "batch"
+            },
+            "@5": {
+              "attrs": {
+                "array_statistic": "mean"
+              },
+              "does": "全画素のSの算術平均（float64、0～255）。",
+              "dtype": "f64",
+              "info": "numeric_scalar",
+              "unit": "batch"
+            }
+          },
+          "id": "stats",
+          "keeps": [
+            "c-6c24e0",
+            "c-acb995",
+            "c-9d837e",
+            "c-074c3f",
+            "c-e59b7d"
+          ],
+          "name": "白画素数と全画素の平均彩度を求める",
+          "rules": [
+            "対象画素数はマスクの値が255の画素数を表す整数。白画素がなければ0。",
+            "平均彩度はSの総和を元画像の全画素数で割った倍精度の値。マスクが黒の画素も含める。",
+            "検出枠は作らず、数値は画像ごとに1つずつ返す。"
+          ],
+          "steps": [
+            "@4",
+            "@5"
+          ],
+          "takes": [
+            "@3",
+            "@2"
+          ],
+          "uses": [
+            "measure_parts"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "args": {},
+          "call": "cvtColor/bgr2hsv",
+          "input_specs": {
+            "src": "bgr_image"
+          },
+          "inputs": {
+            "src": "image"
+          },
+          "outputs": {
+            "@1": "cvtColor_bgr2hsv_dst"
+          }
+        },
+        {
+          "args": {
+            "index": 1
+          },
+          "call": "numpy/channel_plane",
+          "input_specs": {
+            "src": "color_image"
+          },
+          "inputs": {
+            "src": "@1"
+          },
+          "outputs": {
+            "@2": "numpy/channel_plane.result"
+          }
+        },
+        {
+          "args": {
+            "index": 2
+          },
+          "call": "numpy/channel_plane",
+          "input_specs": {
+            "src": "color_image"
+          },
+          "inputs": {
+            "src": "@1"
+          },
+          "outputs": {
+            "@6": "numpy/channel_plane.result"
+          }
+        },
+        {
+          "args": {},
+          "call": "python/group_arrays",
+          "input_specs": {
+            "first": "numeric_array",
+            "second": "numeric_array"
+          },
+          "inputs": {
+            "first": "@2",
+            "second": "@6"
+          },
+          "outputs": {
+            "@7": "python_group_arrays_dst"
+          }
+        },
+        {
+          "args": {},
+          "call": "merge/channels",
+          "inputs": {
+            "mv": "@7"
+          },
+          "outputs": {
+            "@8": "merge_channels_dst"
+          }
+        },
+        {
+          "args": {
+            "lowerb": [
+              100,
+              130
+            ],
+            "upperb": [
+              255,
+              255
+            ]
+          },
+          "call": "inRange/scalar_scalar",
+          "input_specs": {
+            "src": "numeric_array"
+          },
+          "inputs": {
+            "src": "@8"
+          },
+          "outputs": {
+            "@3": "inRange_scalar_scalar_dst"
+          }
+        },
+        {
+          "args": {},
+          "call": "countNonZero/array",
+          "input_specs": {
+            "src": "comparison_mask_u8"
+          },
+          "inputs": {
+            "src": "@3"
+          },
+          "outputs": {
+            "@4": "countNonZero_array_retval"
+          }
+        },
+        {
+          "args": {},
+          "call": "numpy/mean_all",
+          "input_specs": {
+            "src": "numeric_array"
+          },
+          "inputs": {
+            "src": "@2"
+          },
+          "outputs": {
+            "@5": "numpy_mean_all_dst"
+          }
+        }
+      ]
+    }
+  }
+]

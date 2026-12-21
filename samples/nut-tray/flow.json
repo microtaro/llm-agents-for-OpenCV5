@@ -1,0 +1,352 @@
+{
+  "inputs": {
+    "image": {
+      "info": "bgr_image",
+      "unit": "image",
+      "dtype": "u8",
+      "attrs": {
+        "color_space": "bgr",
+        "frame": "camera"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "cvtColor/bgr2hsv",
+      "inputs": {
+        "src": "image"
+      },
+      "outputs": {
+        "@hsv": "cvtColor_bgr2hsv_dst"
+      },
+      "args": {}
+    },
+    {
+      "code": "steps/locator.py:run",
+      "inputs": {
+        "hsv": "@hsv"
+      },
+      "outputs": {
+        "@blue": {
+          "info": "region_mask",
+          "unit": "image",
+          "attrs": {
+            "frame": "camera"
+          },
+          "name": "blue",
+          "does": "青い樹脂の部分",
+          "dtype": "u8"
+        }
+      },
+      "does": "HSV で青色の範囲を決め、彩度と明度の条件も使ってトレイを切り出します。",
+      "args": {
+        "hue_low": 90,
+        "hue_high": 140,
+        "min_saturation": 36,
+        "min_value": 18
+      }
+    },
+    {
+      "call": "getStructuringElement/rect",
+      "inputs": {},
+      "outputs": {
+        "@carrierK": "getStructuringElement_rect_retval"
+      },
+      "args": {
+        "ksize": [
+          15,
+          15
+        ]
+      }
+    },
+    {
+      "call": "morphologyEx/close",
+      "inputs": {
+        "src": "@blue",
+        "kernel": "@carrierK"
+      },
+      "outputs": {
+        "@carrier": "morphologyEx_close_mask"
+      },
+      "args": {}
+    },
+    {
+      "call": "findContours/list",
+      "inputs": {
+        "image": "@carrier"
+      },
+      "outputs": {
+        "@outline": "p10"
+      },
+      "args": {}
+    },
+    {
+      "call": "minAreaRect/each",
+      "inputs": {
+        "points": "@outline"
+      },
+      "outputs": {
+        "@pose": "minAreaRect/each.rotated_bbox"
+      },
+      "args": {}
+    },
+    {
+      "call": "cvtColor/bgr2gray",
+      "inputs": {
+        "src": "image"
+      },
+      "outputs": {
+        "@gray": "p19"
+      },
+      "args": {}
+    },
+    {
+      "call": "medianBlur/ksize_5",
+      "inputs": {
+        "src": "@gray"
+      },
+      "outputs": {
+        "@smoothed": "medianBlur/ksize_5.gray_image"
+      },
+      "args": {}
+    },
+    {
+      "call": "threshold/binary",
+      "inputs": {
+        "src": "@smoothed"
+      },
+      "outputs": {
+        "@metal": "p20"
+      },
+      "args": {
+        "thresh": 85
+      }
+    },
+    {
+      "call": "getStructuringElement/ellipse",
+      "inputs": {},
+      "outputs": {
+        "@reflectionK": "getStructuringElement_ellipse_retval"
+      },
+      "args": {
+        "ksize": [
+          11,
+          11
+        ]
+      }
+    },
+    {
+      "call": "morphologyEx/close",
+      "inputs": {
+        "src": "@metal",
+        "kernel": "@reflectionK"
+      },
+      "outputs": {
+        "@reflection": "morphologyEx_close_mask"
+      },
+      "args": {}
+    },
+    {
+      "code": "steps/grid.py:run",
+      "inputs": {
+        "rects": "@pose",
+        "bright": "@reflection",
+        "image": "image"
+      },
+      "outputs": {
+        "@marked": {
+          "info": "bgr_image",
+          "unit": "image",
+          "attrs": {
+            "frame": "camera"
+          },
+          "name": "marked",
+          "does": "12か所を円で示し、空きには橙色の×を付けます。",
+          "dtype": "u8"
+        },
+        "@occupied": {
+          "info": "component_count",
+          "unit": "image",
+          "attrs": {},
+          "name": "occupied",
+          "does": "部品の入った区画数"
+        },
+        "@fractions": {
+          "info": "floating_array",
+          "unit": "image",
+          "attrs": {},
+          "name": "fractions",
+          "does": "左上から行順に並べた12個の円に占める金属の面積率",
+          "dtype": "f64"
+        },
+        "@empty": {
+          "info": "floating_array",
+          "unit": "image",
+          "attrs": {},
+          "name": "empty",
+          "does": "空き1か所につき行、列、中心の横・縦座標、半径（px）を1行に記録",
+          "dtype": "f64"
+        }
+      },
+      "does": "トレイの座標で区画ごとに判定し、欠品位置を元画像上で示します。",
+      "args": {
+        "min_fraction": 0.14,
+        "cell_radius": 0.41
+      }
+    }
+  ],
+  "results": {
+    "検査結果": "@marked",
+    "ナットの個数": "@occupied",
+    "欠品位置": "@empty",
+    "金属の面積率": "@fractions"
+  },
+  "sections": [
+    {
+      "id": "tray",
+      "name": "青いトレイを探す",
+      "steps": [
+        "@hsv",
+        "@blue",
+        "@carrierK",
+        "@carrier",
+        "@outline",
+        "@pose"
+      ],
+      "does": "金属の台と樹脂を色相で分けます。小さな隙間を埋め、境界に傾きのある長方形を当てはめます。",
+      "keeps": [
+        "c-b3b802"
+      ],
+      "rules": [],
+      "assumes": [],
+      "expects": [],
+      "takes": [
+        "image"
+      ],
+      "gives": {
+        "@carrier": {
+          "info": "region_mask",
+          "unit": "image",
+          "attrs": {
+            "frame": "camera",
+            "morphology": "small_background_gaps_filled"
+          },
+          "dtype": "u8",
+          "does": "隙間を埋めたトレイ"
+        },
+        "@pose": {
+          "info": "rotated_bbox",
+          "unit": "contour",
+          "attrs": {
+            "frame": "camera"
+          },
+          "does": "元画像上のトレイ候補"
+        }
+      }
+    },
+    {
+      "id": "metal",
+      "name": "樹脂と金属を分ける",
+      "steps": [
+        "@gray",
+        "@smoothed",
+        "@metal",
+        "@reflectionK",
+        "@reflection"
+      ],
+      "does": "メディアンフィルタで点状ノイズを抑えます。明るさで二値化し、同じナットの反射の隙間を埋めます。",
+      "keeps": [
+        "c-4fcab6"
+      ],
+      "rules": [],
+      "assumes": [],
+      "expects": [],
+      "takes": [
+        "image"
+      ],
+      "gives": {
+        "@reflection": {
+          "info": "region_mask",
+          "unit": "image",
+          "attrs": {
+            "frame": "camera",
+            "polarity": "bright_objects",
+            "segmentation": "fixed",
+            "threshold_method": "fixed",
+            "threshold_operation": "binary",
+            "morphology": "small_background_gaps_filled"
+          },
+          "dtype": "u8",
+          "does": "細かい隙間を埋めた金属の反射"
+        }
+      }
+    },
+    {
+      "id": "occupancy",
+      "name": "空きを特定する",
+      "steps": [
+        "@marked",
+        "@occupied",
+        "@fractions",
+        "@empty"
+      ],
+      "does": "最も大きな青いトレイに4列3段の区画を当てはめます。一点だけの反射で部品ありとしないよう、円の中で明るい金属が占める割合を比較します。",
+      "keeps": [
+        "c-6b2837",
+        "c-cb0f5a",
+        "c-04a16b",
+        "c-374200",
+        "c-644879",
+        "c-3faba4"
+      ],
+      "rules": [],
+      "assumes": [],
+      "expects": [],
+      "takes": [
+        "@pose",
+        "@reflection",
+        "image"
+      ],
+      "gives": {
+        "@marked": {
+          "info": "bgr_image",
+          "unit": "image",
+          "attrs": {
+            "frame": "camera"
+          },
+          "dtype": "u8",
+          "does": "12か所を円で示し、空きには橙色の×を付けます。",
+          "role": "final"
+        },
+        "@occupied": {
+          "info": "component_count",
+          "unit": "image",
+          "attrs": {},
+          "does": "部品の入った区画数",
+          "role": "final"
+        },
+        "@fractions": {
+          "info": "floating_array",
+          "unit": "image",
+          "attrs": {},
+          "dtype": "f64",
+          "does": "左上から行順に並べた12個の円に占める金属の面積率",
+          "role": "check"
+        },
+        "@empty": {
+          "info": "floating_array",
+          "unit": "image",
+          "attrs": {},
+          "dtype": "f64",
+          "does": "空き1か所につき行、列、中心の横・縦座標、半径（px）を1行に記録",
+          "role": "final"
+        }
+      }
+    }
+  ],
+  "files": {
+    "steps/locator.py": "import cv2 as cv\ndef run(hsv, hue_low, hue_high, min_saturation, min_value):\n    return cv.inRange(hsv, (hue_low, min_saturation, min_value), (hue_high, 255, 230))\n",
+    "steps/grid.py": "import cv2 as cv\nimport numpy as np\ndef run(rects, bright, image, min_fraction, cell_radius):\n    if not len(rects):\n        raise ValueError(\"Tray not located\")\n    (cx,cy),(w,h),angle=max(rects,key=lambda b:b[1][0]*b[1][1])\n    if h>w:\n        w,h=h,w\n        angle+=90\n    angle=(angle+90)%180-90\n    if not (1.2<w/h<1.55 and abs(angle)<18 and w*h>0.38*bright.size):\n        raise ValueError(\"Cannot establish the 4 x 3 tray coordinate system\")\n    cs,sn=np.cos(np.deg2rad(angle)),np.sin(np.deg2rad(angle))\n    r=round(cell_radius*min(w/4,h/3))\n    y,x=np.ogrid[-r:r+1,-r:r+1]\n    circle=x*x+y*y<=r*r\n    values=[]; empty=[]; marked=image.copy(); count=0\n    for row in range(3):\n        for col in range(4):\n            u=(col-1.5)*w/4.25\n            v=(row-1)*h/3.22\n            px,py=round(cx+u*cs-v*sn),round(cy+u*sn+v*cs)\n            roi=bright[py-r:py+r+1,px-r:px+r+1]\n            if roi.shape!=circle.shape:\n                raise ValueError(\"Pocket outside image\")\n            ratio=float(np.mean(roi[circle]>0))\n            values.append(ratio)\n            if ratio<min_fraction:\n                empty.append([row+1,col+1,px,py,r])\n                cv.circle(marked,(px,py),r,(43,98,255),6,cv.LINE_AA)\n                cv.drawMarker(marked,(px,py),(43,98,255),cv.MARKER_TILTED_CROSS,42,6,cv.LINE_AA)\n            else:\n                count+=1\n                cv.circle(marked,(px,py),r,(141,219,38),2,cv.LINE_AA)\n    return dict(marked=marked,occupied=count,fractions=np.asarray(values),empty=np.asarray(empty,dtype=float).reshape(-1,5))\n"
+  },
+  "departs": []
+}

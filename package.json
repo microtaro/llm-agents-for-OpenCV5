@@ -1,0 +1,20 @@
+{
+  "name": "llm-agents-for-opencv",
+  "private": true,
+  "workspaces": [
+    "flow_app/ui"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=flow_app/ui",
+    "start": "uv run --project flow_app --locked --no-dev python -m agent_app.launch",
+    "dev:ui": "npm run dev --workspace=flow_app/ui",
+    "type-check": "npm run type-check --workspace=flow_app/ui"
+  },
+  "devDependencies": {
+    "vite-plus": "1.8.0"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+  },
+  "license": "Apache-2.0"
+}

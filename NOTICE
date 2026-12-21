@@ -1,0 +1,7 @@
+llm-agents-for-OpenCV5
+
+The OpenCV function catalog contains API descriptions from OpenCV 5.1.0.
+Upstream: https://github.com/opencv/opencv/tree/e4f78fbcf1a773fbed69e14500e8b734963eb585
+The catalog extracts and organizes declarations and documentation for this app.
+The upstream license accompanies the catalog. The compiled user interface
+includes its own third-party license list under flow_app/ui/dist/.

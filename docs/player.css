@@ -1,0 +1,136 @@
+.transport {
+  max-width: 900px;
+  margin: 12px auto 0;
+  width: 100%;
+  font:
+    600 14px/1.4 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #132d34;
+}
+.dark .transport {
+  color: #f6fffe;
+}
+.timing,
+.commands {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+}
+.timing input {
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 0;
+  height: 26px;
+  accent-color: #077465;
+  cursor: pointer;
+  margin: 0;
+}
+.dark .timing input {
+  accent-color: #7cead1;
+}
+.commands {
+  margin-top: 5px;
+  gap: 8px;
+}
+.commands button {
+  padding: 8px 13px;
+  border-radius: 8px;
+  background: #f2f7f6;
+  border: 1px solid #b7cdca;
+  color: #125a52;
+  font: inherit;
+  cursor: pointer;
+  min-height: 40px;
+}
+.dark .commands button {
+  color: #f6fffe;
+  background: #173a43;
+  border-color: #45636a;
+}
+.commands .toggle {
+  background: #007667;
+  color: white;
+  border-color: transparent;
+  min-width: 108px;
+}
+.dark .commands .toggle {
+  background: #77ead1;
+  color: #0d3536;
+}
+.commands button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.commands button:enabled:hover {
+  border-color: currentColor;
+}
+@media (max-width: 480px) {
+  .transport {
+    font-size: 13px;
+  }
+  .commands {
+    gap: 5px;
+  }
+  .commands button {
+    padding: 7px;
+    min-height: 42px;
+    flex: 1;
+  }
+  .commands .toggle {
+    min-width: 86px;
+  }
+}
+.video-player {
+  width: 100%;
+  max-width: 900px;
+  margin-inline: auto;
+}
+.video-player video {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+}
+.video-player:fullscreen {
+  max-width: none;
+  background: #06161d;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px;
+}
+.video-player:fullscreen video {
+  min-height: 0;
+  flex: 1;
+  object-fit: contain;
+}
+.video-player:fullscreen .transport {
+  color: white;
+  max-width: 1080px;
+  flex: none;
+}
+.commands .wide {
+  font-size: 23px;
+  line-height: 1;
+  padding: 6px 12px;
+}
+@media (max-width: 480px) {
+  .commands .wide {
+    flex: 0;
+    padding: 7px 8px;
+  }
+  .commands button {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 360px) {
+  .commands .toggle {
+    min-width: 72px;
+  }
+  .commands button {
+    font-size: 12px;
+    padding: 5px;
+  }
+}
