@@ -12,6 +12,7 @@ function attach(video) {
   bar.className = "transport";
   bar.setAttribute("role", "group");
   bar.setAttribute("aria-label", say("動画の操作", "Video controls"));
+  const restartLabel = say("最初に戻る", "Back to start");
   bar.innerHTML = `
     <div class="timing">
       <span class="elapsed"></span>
@@ -19,14 +20,19 @@ function attach(video) {
       <span class="length"></span>
     </div>
     <div class="commands">
-      <button type="button" data-skip="-5">↶ ${say("5秒戻る", "Back 5s")}</button>
+      <button type="button" class="restart" aria-label="${restartLabel}" title="${restartLabel}">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 2h2v12H2zM14 2v12L5 8z"/></svg>
+        <span>${restartLabel}</span>
+      </button>
+      <button type="button" data-skip="-5" aria-label="${say("5秒戻る", "Back 5s")}">↶ ${say("5秒<span>戻る</span>", "<span>Back </span>5s")}</button>
       <button type="button" class="toggle"></button>
-      <button type="button" data-skip="5">${say("5秒進む", "Ahead 5s")} ↷</button>
+      <button type="button" data-skip="5" aria-label="${say("5秒進む", "Ahead 5s")}">${say("5秒<span>進む</span>", "<span>Ahead </span>5s")} ↷</button>
       <button type="button" class="wide" aria-label="${say("全画面表示", "Fullscreen")}" title="${say("全画面表示", "Fullscreen")}">⛶</button>
     </div>`;
   video.insertAdjacentElement("afterend", bar);
   const range = bar.querySelector("input");
   const toggle = bar.querySelector(".toggle");
+  const restart = bar.querySelector(".restart");
   const position = bar.querySelector(".elapsed");
   const length = bar.querySelector(".length");
   const chapters = video.id === "movie" ? [...document.querySelectorAll("[data-time]")] : [];
@@ -35,6 +41,7 @@ function attach(video) {
     const ready = Number.isFinite(video.duration);
     const now = video.currentTime || 0;
     range.disabled = !ready;
+    restart.disabled = !ready || now === 0;
     bar.querySelectorAll("[data-skip]").forEach((b) => {
       b.disabled = !ready || (Number(b.dataset.skip) < 0 ? now === 0 : video.ended);
     });
@@ -99,6 +106,7 @@ function attach(video) {
   });
   video.tabIndex = 0;
   video.controls = false;
+  restart.addEventListener("click", () => seek(0));
   bar.querySelectorAll("[data-skip]").forEach((b) => {
     b.addEventListener("click", () => seek(video.currentTime + Number(b.dataset.skip)));
   });
@@ -133,14 +141,21 @@ function attach(video) {
     video.play().catch(update);
   };
   const disclosure = video.closest("details");
-  if (disclosure)
+  if (disclosure) {
     disclosure.addEventListener("toggle", () => {
       if (!disclosure.open) video.pause();
       else startPreview();
     });
+    // The README links directly to the video inside the collapsed examples.
+    const showLinkedVideo = () => {
+      if (location.hash === "#" + video.id) disclosure.open = true;
+    };
+    showLinkedVideo();
+    window.addEventListener("hashchange", showLinkedVideo);
+  }
   if (video.id === "movie") {
     document.getElementById("watch")?.addEventListener("click", play);
-    if (["", "#top", "#main", "#film"].includes(location.hash)) startPreview();
+    if (["", "#top", "#main", "#film", "#movie"].includes(location.hash)) startPreview();
   }
   update();
 }

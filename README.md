@@ -10,13 +10,15 @@
 
 **Case studies in Japanese**　[9 inspection examples](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-cases.html) · [Missing parts and scratches in a tray](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-tray-inspection.html)
 
-**Development preview.** The layout and controls may change as development continues. Your version may look different from the recordings.
+**Development preview v0.1.1** · [Changelog](CHANGELOG.md)　The layout and controls may change as development continues. Your version may look different from the recordings.
 
 ## Video
 
-![The full 1 min 47 s walkthrough in English, from a chat request to a flow, custom Python, threshold comparisons and export](docs/flow.en.gif)
+[**Watch the video (1 min 47 s)**](https://microtaro.github.io/llm-agents-for-OpenCV5/#movie)　Click the animation to pause, go back five seconds or return to the start in the video player.
 
-The full walkthrough plays here automatically.　[Download the English video (MP4, 1 min 47 s)](docs/flow.en.mp4?raw=true) · [日本語版を見る](README.ja.md#操作動画)
+[![The full 1 min 47 s walkthrough in English, from a chat request to a flow, custom Python, threshold comparisons and export](docs/flow.en.gif)](https://microtaro.github.io/llm-agents-for-OpenCV5/#movie)
+
+[Download the English video (MP4, 1 min 47 s)](docs/flow.en.mp4?raw=true) · [日本語版を見る](README.ja.md#操作動画)
 
 > Find the white plates in eight images, including the dim ones. Return the count, rotated boxes and long-edge angles in each image, from left to right. Ignore holes and small printed text.
 
@@ -199,9 +201,9 @@ For new flows, we recommend **Astra 6.3** (`gpt-6.3-astra`). If you use another 
 
 These three tasks use eight other images. They are separate from the white plates in the first video. Each link leads to the inputs, plan and saved flow. Expect to recheck settings when lighting or scale changes.
 
-[**Download the video of the three bundled examples (English, about 1 min, MP4)**](docs/demo.en.mp4?raw=true)
+[**Watch the three examples with playback controls (1 min)**](https://microtaro.github.io/llm-agents-for-OpenCV5/guide.html#demo) · [Download MP4](docs/demo.en.mp4?raw=true)
 
-![Excerpts from the English interface showing stages, threshold trials and measurements](docs/demo.en.gif)
+[![Excerpts from the English interface showing stages, threshold trials and measurements](docs/demo.en.gif)](https://microtaro.github.io/llm-agents-for-OpenCV5/guide.html#demo)
 
 ### Measure the link plate
 

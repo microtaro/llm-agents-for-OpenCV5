@@ -10,13 +10,15 @@
 
 **事例集**　[現場の課題から探す（9事例）](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-cases.html) · [部品トレイの欠品とキズ](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-tray-inspection.html)
 
-**開発中のプレビューです。** 更新に伴い、画面の構成や操作方法が動画・画像と変わることがあります。
+**開発プレビュー v0.1.1** · [変更履歴](CHANGELOG.ja.md)　更新に伴い、画面の構成や操作方法が動画・画像と変わることがあります。
 
 ## 操作動画
 
-![日本語の実画面で、依頼と計画からフロー、独自関数、しきい値の比較、Python 出力までをたどる1分47秒の動画](docs/flow.ja.gif)
+[**動画を開く（1分47秒）**](https://microtaro.github.io/llm-agents-for-OpenCV5/ja.html#movie)　下の画像を押すと、一時停止や5秒戻しができるプレーヤーで見られます。
 
-全編がこのページ内で自動再生されます。　[日本語版を保存（MP4・1分47秒）](docs/flow.ja.mp4?raw=true) · [Watch in English](README.md#video)
+[![日本語の実画面で、依頼と計画からフロー、独自関数、しきい値の比較、Python 出力までをたどる1分47秒の動画](docs/flow.ja.gif)](https://microtaro.github.io/llm-agents-for-OpenCV5/ja.html#movie)
+
+[日本語版を保存（MP4・1分47秒）](docs/flow.ja.mp4?raw=true) · [Watch in English](README.md#video)
 
 > 暗いものも含め、白いプレートを8枚の画像から探してください。画像ごとに個数、回転した枠、長辺の角度を、左から順に出してください。穴と小さな印字は無視してください。
 
@@ -199,9 +201,9 @@ cd llm-agents-for-OpenCV5
 
 ここからは、動画の白いプレートとは別の3つの課題です。入力画像、計画、保存フローは各作例名から開けます。合計8枚です。画像の見え方や倍率が変わると、同じ数値が通用しないことがあります。
 
-[**3つの同梱作例の動画を保存（日本語・約1分・MP4）**](docs/demo.ja.mp4?raw=true)
+[**3つの同梱作例を動画で見る（約1分・巻き戻し可）**](https://microtaro.github.io/llm-agents-for-OpenCV5/guide.ja.html#demo) · [MP4 を保存](docs/demo.ja.mp4?raw=true)
 
-![日本語のアプリ画面で工程、しきい値、測定結果を切り替えた抜粋](docs/demo.ja.gif)
+[![日本語のアプリ画面で工程、しきい値、測定結果を切り替えた抜粋](docs/demo.ja.gif)](https://microtaro.github.io/llm-agents-for-OpenCV5/guide.ja.html#demo)
 
 ### 金属部品の輪郭と穴間距離
 
@@ -268,4 +270,4 @@ cd llm-agents-for-OpenCV5
 
 問題の報告には、使った OS、表示言語、操作した工程と引数、期待した結果、実際の結果を添えてください。実画像や会話を共有できない場合は、同梱作例で再現できるかをお知らせください。
 
-[更新履歴](CHANGELOG.ja.md) · [データとコードの取り扱い](SECURITY.md) · [ライセンス（Apache 2.0）](LICENSE) · [使用したソフトウェア](NOTICE) · [English](README.md)
+[変更履歴](CHANGELOG.ja.md) · [データとコードの取り扱い](SECURITY.md) · [ライセンス（Apache 2.0）](LICENSE) · [使用したソフトウェア](NOTICE) · [English](README.md)

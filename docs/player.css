@@ -1,4 +1,5 @@
 .transport {
+  container-type: inline-size;
   max-width: 900px;
   margin: 12px auto 0;
   width: 100%;
@@ -55,6 +56,26 @@
   border-color: transparent;
   min-width: 108px;
 }
+.commands .restart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+@container (max-width: 535px) {
+  .commands .restart span {
+    display: none;
+  }
+  .commands .restart {
+    flex: none;
+    padding-inline: 8px;
+  }
+}
+@container (max-width: 340px) {
+  .commands [data-skip] span {
+    display: none;
+  }
+}
 .dark .commands .toggle {
   background: #77ead1;
   color: #0d3536;
@@ -85,6 +106,8 @@
 .video-player {
   width: 100%;
   max-width: 900px;
+  /* Leave room for the sticky header and the controls below each 10:7 video. */
+  max-width: clamp(260px, (100dvh - 192px) / 0.7, 900px);
   margin-inline: auto;
 }
 .video-player video {

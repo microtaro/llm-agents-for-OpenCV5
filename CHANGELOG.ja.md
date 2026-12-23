@@ -1,8 +1,17 @@
 # 変更履歴
 
-## 未リリース
+[English](CHANGELOG.md) · [日本語の README](README.ja.md)
 
-- README から操作ガイド、報告、事例集をブラウザーで直接開けるようにしました。
+## 0.1.1（2026-12-23）
+
+- README の冒頭から[9事例の一覧](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-cases.html)、[部品トレイの検査](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-tray-inspection.html)、操作ガイド、計画と報告を直接開けます。HTML の保存は不要です。
+- README の動画をクリックすると、[操作動画](https://microtaro.github.io/llm-agents-for-OpenCV5/ja.html#movie)と[同梱作例の動画](https://microtaro.github.io/llm-agents-for-OpenCV5/guide.ja.html#demo)を一時停止したり、5秒ずつ戻したりできます。どちらにも「最初に戻る」を追加しました。
+- 設定画面と配布ファイルの版番号を OpenCV5 独自の番号にそろえました。保存形式の変更はありません。
+
+## 0.1.0（初回プレビューの基準）
+
+2026-12-21 に公開した初版を 0.1.0 として記録します。当時の配布ファイルには、コピー元の Annotation の番号 0.7.6.0 が残っていました。
+
 - 金属部品の計測、ラベル処理、トレイの欠品検査の3作例を同梱しました。
 - 工程ごとに画像を切り替え、引数を試して、フローを Python に書き出せます。
 - 日本語と英語の操作動画を用意しました。
