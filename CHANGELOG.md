@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Open the guide, report and Japanese case studies directly from the README in your browser.
 - Explore three sample flows for measurement, label processing and tray inspection.
 - Inspect a stage on different images, try a parameter and export a flow as Python.
 - View the walkthrough in English or Japanese.

@@ -6,6 +6,10 @@
 
 **“Find the white plates and give me their angles from left to right.”** Give the agent images and a request. It builds an OpenCV flow. Inspect each stage, try different values and export the flow as Python for the next batch.
 
+[Overview and video](https://microtaro.github.io/llm-agents-for-OpenCV5/) · [User guide](https://microtaro.github.io/llm-agents-for-OpenCV5/guide.html) · [Plan and report](https://microtaro.github.io/llm-agents-for-OpenCV5/report.html)
+
+**Case studies in Japanese**　[9 inspection examples](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-cases.html) · [Missing parts and scratches in a tray](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-tray-inspection.html)
+
 **Development preview.** The layout and controls may change as development continues. Your version may look different from the recordings.
 
 ## Video
@@ -234,10 +238,11 @@ The [three nut tray images and flow](samples/nut-tray/README.md) use a blue tray
 
 ## Japanese case studies
 
-**CV Pages** is a separate, illustrated guide organized by practical tasks. Save either HTML file and open it in a browser. Each contains its own images and works without the app.
+**CV Pages** lets you explore inspection tasks in your browser. No download or installation is required.
 
-- [Nine inspection examples in Japanese (about 13 MB)](docs/cv-cases.html?raw=true) covers sorting by color, missing items, label placement, dimensions and angles. Open the application walkthrough for annotated screenshots of chat, the flowchart and function connections.
-- [Missing parts and scratches in a tray, in Japanese (about 3.6 MB)](docs/cv-tray-inspection.html?raw=true) explains why the check for an empty pocket comes before the scratch test. It also shows what the flow misses when lighting changes.
+- [Browse 9 inspection examples](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-cases.html) covering color sorting, missing items, label placement, dimensions and angles.
+- [Explore the app with annotated screenshots](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-cases.html#app) of the chat, flowchart and function connections.
+- [Inspect a tray for missing parts and scratches](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-tray-inspection.html) to see why the flow checks for empty pockets first and what it misses when the lighting changes.
 
 The case studies use synthetic images. Marks on the example photos explain the measurements. Actual screenshots are identified separately. The prompts include example requests. Some menu positions have changed since these screens were captured.
 

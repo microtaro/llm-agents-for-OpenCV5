@@ -6,6 +6,10 @@
 
 **「白いプレートを探して、傾きを左から順に出して」** と画像を添えて伝えると、AI が OpenCV の処理を組みます。途中の画像を見ながら値を試し、決めたフローは Python に書き出して次の画像にも使えます。
 
+[紹介と操作動画](https://microtaro.github.io/llm-agents-for-OpenCV5/ja.html) · [操作ガイド](https://microtaro.github.io/llm-agents-for-OpenCV5/guide.ja.html) · [計画と報告](https://microtaro.github.io/llm-agents-for-OpenCV5/report.ja.html)
+
+**事例集**　[現場の課題から探す（9事例）](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-cases.html) · [部品トレイの欠品とキズ](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-tray-inspection.html)
+
 **開発中のプレビューです。** 更新に伴い、画面の構成や操作方法が動画・画像と変わることがあります。
 
 ## 操作動画
@@ -234,10 +238,11 @@ cd llm-agents-for-OpenCV5
 
 ## 日本語の事例集
 
-**CV Pages** は、現場で困っていることから探す別冊です。下の HTML を保存してブラウザーで開けます。画像はファイル内に含まれています。アプリのインストールは不要です。
+**CV Pages** の事例はブラウザーでそのまま読めます。ファイルの保存やアプリのインストールは不要です。
 
-- [現場の課題から探す・9事例（約13 MB）](docs/cv-cases.html?raw=true)　色の選別、欠品、ラベルの位置、寸法や角度などから選べます。「アプリの実画面を見る」ではチャット、フローチャート、全関数の画面を赤枠の解説付きで読めます。
-- [部品トレイの欠品とキズ（約3.6 MB）](docs/cv-tray-inspection.html?raw=true)　空きマスのゴミをキズと数えないために、どんな順で判定するかを紹介します。明るさを変えた試験と見逃しの例もあります。
+- [現場の課題から探す（9事例）](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-cases.html)　色の選別、欠品、ラベルの位置、寸法や角度などから選べます。
+- [アプリの実画面を見る](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-cases.html#app)　チャット、フローチャート、関数同士のつながりを赤枠の解説付きで確認できます。
+- [部品トレイの欠品とキズ](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-tray-inspection.html)　空きマスのゴミをキズと数えないための判定順と、明るさが変わったときの見逃しを紹介します。
 
 事例は合成画像を使った検証です。写真の上の印は結果を説明するための表示で、アプリのキャプチャとは区別しています。依頼文には利用例を含みます。画面は撮影当時のもので、現行版とメニューの位置が異なる場合があります。
 
