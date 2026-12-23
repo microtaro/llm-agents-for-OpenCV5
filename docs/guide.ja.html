@@ -198,6 +198,9 @@ cd llm-agents-for-OpenCV5
 <p><a class="shot" href="images/library.ja.jpg"><img src="images/library.ja.jpg" alt="日本語のライブラリ。金属部品、出荷ラベル、ナットの3作例" loading="lazy" width="1440" height="900"></a></p>
 <h3>3. AI に新しく依頼する</h3>
 <p><a href="https://developers.openai.com/codex/cli/">Codex CLI</a> または <a href="https://code.claude.com/docs/en/quickstart">Claude Code</a> のどちらかを同じパソコンに入れます。新しいターミナルで <code>codex</code> または <code>claude</code> を起動し、ログインして使えることを確かめます。アプリの設定で利用するモデルを選びます。契約や設定に応じて利用枠を消費します。</p>
+<h4 id="chat-model">チャットのモデルを選ぶ</h4>
+<p><a href="https://code.claude.com/docs/en/model-config">Claude Code 2.1.354 以降</a> で「設定」→「チャットのモデル」を開き、<strong>Claude Opus 5.6</strong> または <strong>Claude Sonnet 5.6</strong> と推論の強さを選んで保存します。各チャットで次に送るメッセージから反映されます。既定は Claude Opus 5.5 です。</p>
+<p><a href="https://platform.claude.com/docs/en/about-claude/pricing">標準 API 料金</a>で換算した100万トークンあたりの概算は、Opus 5.6 が入力4ドル・出力20ドル、Sonnet 5.6 が入力2ドル・出力10ドルです。キャッシュは別単価で計算します。実際の請求額は契約や利用状況によって変わります。</p>
 <p>フローを新しく作るときは <strong>Astra 6.3</strong>（<code>gpt-6.3-astra</code>）を推奨します。ほかのモデルを使う場合は <strong>Claude Opus クラス以上</strong>を目安にしてください。推論の強さを選べる場合は、できれば <strong><code>xhigh</code> 以上</strong>をお勧めします。</p>
 <ol>
 <li>ライブラリで「画像を取り込む」を開きます。ファイルを選ぶか、画像の入ったフォルダーを指定します。フォルダーにはサブフォルダーの画像も含まれるため、取り込む範囲を確認します。</li>

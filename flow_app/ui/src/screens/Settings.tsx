@@ -7,7 +7,7 @@ import { api, type ApiError } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { has, setLang, t, useLang, when } from "@/i18n";
 import { errorText } from "@/lib/errorText";
-import { problemOf } from "@/lib/settingsForm";
+import { type AgentModel, effortFor, problemOf } from "@/lib/settingsForm";
 import { useApi } from "@/lib/useApi";
 import { setTextSize, SIZES, STANDARD, useTextSize } from "@/lib/textSize";
 import { setFlowZoomMax, STANDARD_ZOOM, useFlowZoomMax, ZOOMS } from "@/lib/flowZoom";
@@ -25,9 +25,6 @@ interface AppSettings {
 
   agent_model: string;
   agent_effort: string;
-
-  run_model: string;
-  run_effort: string;
 
   ranges: Record<string, [number, number]>;
 
@@ -158,9 +155,9 @@ export function Settings() {
   async function save() {
     if (!form) return;
     try {
-      const { ranges: __, groups: ___, machine: ____, ...rest } = form;
       const body = {
-        ...rest,
+        agent_model: form.agent_model,
+        agent_effort: form.agent_effort,
         ...Object.fromEntries(Object.keys(form.ranges).map((k) => [k, Number(typed[k])])),
       };
       const saved = await api<AppSettings>("/v1/settings", {
@@ -271,7 +268,7 @@ export function Settings() {
           </section>
           <RuntimeInfo />
           { }
-          <div className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 rounded-md border border-line bg-sheet p-4">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-md border border-line bg-sheet p-4">
             {form.groups.map(([group, keys], index) => (
               <div key={group} className="contents">
                 <h2 className={`col-span-2 m-0 text-base ${index > 0 ? "mt-3" : ""}`}>
@@ -280,12 +277,15 @@ export function Settings() {
                 {keys.map((key) =>
 
                   key === "run_model" ? null : key === "agent_model" ? (
-                    <ModelShown
+                    <ModelChoice
                       key={key}
                       name={t(`settings.${key}`)}
                       tip={t(`settings.${key}.tip`)}
                       model={form.agent_model}
                       effort={form.agent_effort}
+                      onChange={(agent_model, agent_effort) =>
+                        setForm({ ...form, agent_model, agent_effort })
+                      }
                     />
                   ) : (
                     <NumberField
@@ -352,22 +352,90 @@ function NumberField({
   );
 }
 
-function ModelShown({
+function ModelChoice({
   name,
   tip,
   model,
   effort,
+  onChange,
 }: {
   name: string;
-
   tip: string;
   model: string;
   effort: string;
+  onChange: (model: string, effort: string) => void;
 }) {
+  const catalog = useApi<{ models: AgentModel[]; claude_update: boolean }>(
+    "/v1/settings/agent-models",
+  );
+  const models = catalog.data?.models ?? [];
+  const selected = models.find((m) => m.model === model);
+  const efforts = selected?.efforts ?? [];
+  const selectClass = "max-w-full rounded-md border border-line bg-surface px-2 py-1";
+  let warning = catalog.error ? errorText(catalog.error) : null;
+  if (catalog.data) {
+    if (!models.length) warning = t("error.no_ai_cli");
+    else if (!selected) warning = t("error.invalid_model");
+    else if (!efforts.includes(effort)) warning = t("error.invalid_effort");
+  }
   return (
     <>
-      <span title={tip}>{name}</span>
-      <span className="tabular-nums">{[model, effort].filter(Boolean).join(" · ")}</span>
+      <label title={tip} htmlFor="agent-model">
+        {name}
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          id="agent-model"
+          value={model}
+          disabled={!models.length}
+          className={selectClass}
+          onChange={(event) => {
+            const next = models.find((m) => m.model === event.target.value);
+            if (next) onChange(next.model, effortFor(next, effort));
+          }}
+        >
+          {!selected && (
+            <option value={model} disabled>
+              {model}
+            </option>
+          )}
+          {models.map((m) => (
+            <option key={m.model} value={m.model}>
+              {m.display_name}
+            </option>
+          ))}
+        </select>
+        <label className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted-foreground">{t("settings.effort")}</span>
+          <select
+            id="agent-effort"
+            value={effort}
+            disabled={!efforts.length}
+            onChange={(event) => onChange(model, event.target.value)}
+            className={selectClass}
+          >
+            {!efforts.includes(effort) && (
+              <option value={effort} disabled>
+                {effort}
+              </option>
+            )}
+            {efforts.map((level) => (
+              <option key={level} value={level}>
+                {level}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className="basis-full text-xs text-muted-foreground">
+          {t("settings.agent_model.note")}
+          {catalog.data?.claude_update && " " + t("settings.claudeUpdate")}
+        </span>
+        {warning && (
+          <span role="alert" className="text-xs text-failed">
+            {warning}
+          </span>
+        )}
+      </div>
     </>
   );
 }

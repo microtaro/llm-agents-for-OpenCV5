@@ -92,13 +92,30 @@ def cli_status():
             status["codex"] = "signed_out"
     return status
 
-def execution_models():
+def claude_code_version():
+    executable = shutil.which("claude")
+    if executable is None:
+        return None
+    try:
+        result = subprocess.run(
+            [executable, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout.strip() or None
+
+
+def execution_models(*, claude_version=None):
     """Models of the CLIs that are usable here; the first one is the default."""
     status = cli_status()
     models = []
 
     if status["claude"] == "ok":
-        models.extend(claude_models())
+        models.extend(claude_models(claude_version))
     if status["codex"] == "ok":
         models.extend(codex_models())
     defaults = execution_settings()
@@ -150,7 +167,8 @@ def check_choice(option, effort, tier, models):
 
 def selected_execution_settings(model=None, effort=None, tier=None):
 
-    catalog = execution_models()
+    version = claude_code_version() if model is None or model in CLAUDE_MODELS else None
+    catalog = execution_models(claude_version=version)
     if not catalog["models"]:
         raise ApiError(
             422,
@@ -174,18 +192,10 @@ def selected_execution_settings(model=None, effort=None, tier=None):
             api_price_version=CLAUDE_PRICE_VERSION,
         )
         settings["missing_reasons"].pop("tier", None)
-        try:
-            version = subprocess.run(
-                [shutil.which("claude"), "--version"],
-                capture_output=True,
-                text=True,
-                timeout=5,
-                check=True,
-            )
-            settings["cli_version"] = version.stdout.strip()
+        settings["cli_version"] = version
+        if version:
             settings["missing_reasons"].pop("cli_version", None)
-        except (OSError, subprocess.SubprocessError):
-            settings["cli_version"] = None
+        else:
             settings["missing_reasons"]["cli_version"] = (
                 "Claude Code version unavailable"
             )

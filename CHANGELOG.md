@@ -2,6 +2,12 @@
 
 [日本語](CHANGELOG.ja.md) · [English README](README.md)
 
+## 0.1.2 (2026-12-23)
+
+- Choose Claude Opus 5.6 or Claude Sonnet 5.6 and a reasoning effort under **Settings → Chat model**. The next message in each chat uses the saved choice. Opus 5.5 remains the default.
+- Both models require [Claude Code 2.1.354 or later](https://code.claude.com/docs/en/model-config). Settings shows an update notice if it detects an older version.
+- Cost estimates use [Anthropic's standard API rates](https://platform.claude.com/docs/en/about-claude/pricing) for input, output, cache reads and 5-minute or 1-hour cache writes. Previous records keep their original rates.
+
 ## 0.1.1 (2026-12-23)
 
 - Open the [nine inspection examples](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-cases.html), [tray inspection](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-tray-inspection.html), guide and report directly from the top of the README. There is no need to save HTML files.

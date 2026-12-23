@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import Response
 
-from . import label_colors, run_queries, settings
+from . import codex_execution, label_colors, run_queries, settings
 from .errors import ApiError
+from .model_catalog import CLAUDE_56
 from .shapes import ViewRequest
 from .views import create_view, render_view, sized_for_ai, view_response, view_side
 
@@ -81,6 +82,27 @@ def mask(request: Request, sha256: str):
 def get_settings(request: Request):
     return _settings_view(settings.read_settings(db_of(request)))
 
+@router.get("/settings/agent-models")
+def agent_models():
+    """Only the chat needs a model. Keep CLI checks out of ordinary settings reads."""
+    catalog = codex_execution.execution_models(
+        claude_version=codex_execution.claude_code_version()
+    )
+    models = [
+        {
+            key: option[key]
+            for key in ("model", "display_name", "efforts", "default_effort")
+        }
+        for option in catalog["models"]
+        if option["model"] not in settings.LIGHT_ONLY
+    ]
+    return {
+        "models": models,
+        "claude_update": catalog["clis"]["claude"] == "ok"
+        and not any(m["model"] in CLAUDE_56 for m in models),
+    }
+
+
 @router.get("/storage")
 def get_storage(request: Request):
 
@@ -88,7 +110,16 @@ def get_storage(request: Request):
 
 @router.put("/settings")
 def put_settings(request: Request, body: settings.SettingsInput):
-    return _settings_view(settings.write_settings(db_of(request), body))
+    db = db_of(request)
+    if body.agent_model is not None or body.agent_effort is not None:
+        # A missing CLI must not prevent saving unrelated settings.
+        current = settings.read_settings(db)
+        previous = current["agent_model"], current["agent_effort"]
+        choice = body.agent_model or previous[0], body.agent_effort or previous[1]
+        if choice != previous and choice[0] not in settings.LIGHT_ONLY:
+            codex_execution.selected_execution_settings(*choice)
+    return _settings_view(settings.write_settings(db, body))
+
 
 def _settings_view(current):
 

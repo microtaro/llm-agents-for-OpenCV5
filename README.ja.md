@@ -10,7 +10,9 @@
 
 **事例集**　[現場の課題から探す（9事例）](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-cases.html) · [部品トレイの欠品とキズ](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-tray-inspection.html)
 
-**開発プレビュー v0.1.1** · [変更履歴](CHANGELOG.ja.md)　更新に伴い、画面の構成や操作方法が動画・画像と変わることがあります。
+**開発プレビュー v0.1.2** · [変更履歴](CHANGELOG.ja.md)　更新に伴い、画面の構成や操作方法が動画・画像と変わることがあります。
+
+**Claude Opus 5.6 / Sonnet 5.6 対応**　[モデルの選び方](https://microtaro.github.io/llm-agents-for-OpenCV5/guide.ja.html#chat-model)
 
 ## 操作動画
 
@@ -189,6 +191,10 @@ cd llm-agents-for-OpenCV5
 ### 3. AI に新しく依頼する
 
 [Codex CLI](https://developers.openai.com/codex/cli/) または [Claude Code](https://code.claude.com/docs/en/quickstart) のどちらかを同じパソコンに入れます。新しいターミナルで `codex` または `claude` を起動し、ログインして使えることを確かめます。アプリの設定で利用するモデルを選びます。契約や設定に応じて利用枠を消費します。
+
+[Claude Code 2.1.354 以降](https://code.claude.com/docs/en/model-config) で「設定」→「チャットのモデル」を開き、**Claude Opus 5.6** または **Claude Sonnet 5.6** と推論の強さを選んで保存します。各チャットで次に送るメッセージから反映されます。既定は Claude Opus 5.5 です。
+
+[標準 API 料金](https://platform.claude.com/docs/en/about-claude/pricing)で換算した100万トークンあたりの概算は、Opus 5.6 が入力4ドル・出力20ドル、Sonnet 5.6 が入力2ドル・出力10ドルです。キャッシュは別単価で計算します。実際の請求額は契約や利用状況によって変わります。
 
 フローを新しく作るときは **Astra 6.3**（`gpt-6.3-astra`）を推奨します。ほかのモデルを使う場合は **Claude Opus クラス以上**を目安にしてください。推論の強さを選べる場合は、できれば **`xhigh` 以上**をお勧めします。
 

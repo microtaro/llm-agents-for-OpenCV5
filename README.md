@@ -10,7 +10,9 @@
 
 **Case studies in Japanese**　[9 inspection examples](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-cases.html) · [Missing parts and scratches in a tray](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-tray-inspection.html)
 
-**Development preview v0.1.1** · [Changelog](CHANGELOG.md)　The layout and controls may change as development continues. Your version may look different from the recordings.
+**Development preview v0.1.2** · [Changelog](CHANGELOG.md)　The layout and controls may change as development continues. Your version may look different from the recordings.
+
+**Claude Opus 5.6 and Sonnet 5.6** · [Choose a chat model](https://microtaro.github.io/llm-agents-for-OpenCV5/guide.html#chat-model)
 
 ## Video
 
@@ -189,6 +191,10 @@ In Library, choose **Open flow** on the link plate dataset. Explore the plan, th
 ### 3. Ask for a new flow
 
 Install either [Codex CLI](https://developers.openai.com/codex/cli/) or [Claude Code](https://code.claude.com/docs/en/quickstart) on the same computer. Open a new terminal and run `codex` or `claude` to sign in and confirm the CLI works. Choose an available model in the app settings. The provider’s usage limits and charges depend on your account and configuration.
+
+With [Claude Code 2.1.354 or later](https://code.claude.com/docs/en/model-config), open **Settings → Chat model**, choose **Claude Opus 5.6** or **Claude Sonnet 5.6**, select a reasoning effort and save. The next message in each chat uses this choice. The default is Claude Opus 5.5.
+
+At [standard API rates](https://platform.claude.com/docs/en/about-claude/pricing), one million tokens cost $4 for input or $20 for output with Opus 5.6, and $2 for input or $10 for output with Sonnet 5.6. Cache reads and writes have separate rates. These estimates can differ from your bill depending on your plan and usage.
 
 For new flows, we recommend **Astra 6.3** (`gpt-6.3-astra`). If you use another model, aim for **Claude Opus or higher**. Choose **`xhigh` reasoning effort or higher** when available.
 

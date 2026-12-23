@@ -198,6 +198,9 @@ cd llm-agents-for-OpenCV5
 <p><a class="shot" href="images/library.en.jpg"><img src="images/library.en.jpg" alt="Library shows the three datasets for plate measurement, labels and nuts" loading="lazy" width="1440" height="900"></a></p>
 <h3>3. Ask for a new flow</h3>
 <p>Install either <a href="https://developers.openai.com/codex/cli/">Codex CLI</a> or <a href="https://code.claude.com/docs/en/quickstart">Claude Code</a> on the same computer. Open a new terminal and run <code>codex</code> or <code>claude</code> to sign in and confirm the CLI works. Choose an available model in the app settings. The provider’s usage limits and charges depend on your account and configuration.</p>
+<h4 id="chat-model">Choose a chat model</h4>
+<p>With <a href="https://code.claude.com/docs/en/model-config">Claude Code 2.1.354 or later</a>, open <strong>Settings → Chat model</strong>, choose <strong>Claude Opus 5.6</strong> or <strong>Claude Sonnet 5.6</strong>, select a reasoning effort and save. The next message in each chat uses this choice. The default is Claude Opus 5.5.</p>
+<p>At <a href="https://platform.claude.com/docs/en/about-claude/pricing">standard API rates</a>, one million tokens cost $4 for input or $20 for output with Opus 5.6, and $2 for input or $10 for output with Sonnet 5.6. Cache reads and writes have separate rates. These estimates can differ from your bill depending on your plan and usage.</p>
 <p>For new flows, we recommend <strong>Astra 6.3</strong> (<code>gpt-6.3-astra</code>). If you use another model, aim for <strong>Claude Opus or higher</strong>. Choose <strong><code>xhigh</code> reasoning effort or higher</strong> when available.</p>
 <ol>
 <li>Choose <strong>Import images</strong> in Library. Select files or a folder. Check the selection because the folder import includes subfolders.</li>

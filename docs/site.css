@@ -287,7 +287,7 @@ video {
   font-weight: 650;
 }
 .install-link,
-.get-started a {
+.get-started .wrap > a {
   background: var(--teal);
   color: white;
   padding: 8px 17px;
@@ -395,6 +395,11 @@ video {
 .get-started p {
   color: #d5e6e9;
 }
+.get-started p a {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .get-started .recommended {
   border-color: #32515a;
   margin-top: 16px;
@@ -404,12 +409,12 @@ video {
   color: var(--mint);
   background: none;
 }
-.get-started a {
+.get-started .wrap > a {
   background: var(--mint);
   color: var(--dark);
   padding: 13px 22px;
 }
-.get-started a:hover {
+.get-started .wrap > a:hover {
   background: white;
 }
 .guide {

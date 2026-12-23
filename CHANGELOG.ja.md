@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md) · [日本語の README](README.ja.md)
 
+## 0.1.2（2026-12-23）
+
+- 「設定」→「チャットのモデル」で Claude Opus 5.6 と Claude Sonnet 5.6 を選べます。推論の強さも選んで保存すると、各チャットの次のメッセージから反映されます。既定は Opus 5.5 のままです。
+- 5.6 には [Claude Code 2.1.354 以降](https://code.claude.com/docs/en/model-config) が必要です。古いバージョンを検出した場合は更新を案内します。
+- [Anthropic の標準 API 料金](https://platform.claude.com/docs/en/about-claude/pricing)に基づき、入力、出力、キャッシュ読み取り、5分・1時間のキャッシュ書き込みを分けて費用を見積もります。過去の記録は当時の料金表を使います。
+
 ## 0.1.1（2026-12-23）
 
 - README の冒頭から[9事例の一覧](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-cases.html)、[部品トレイの検査](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-tray-inspection.html)、操作ガイド、計画と報告を直接開けます。HTML の保存は不要です。
