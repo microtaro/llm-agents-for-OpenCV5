@@ -1,9 +1,10 @@
+import { useFlowDraft } from "@/lib/chatDraft";
 import { useExampleText } from "@/i18n/exampleText";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { ChevronRight, MessageSquarePlus } from "lucide-react";
 import type { DatasetImage } from "@/api/types";
 import { t, when } from "@/i18n";
-import { placeKey, useAskDrafts, useStudyList, useStudyPictures } from "@/lib/viewState";
+import { useStudyList, useStudyPictures } from "@/lib/viewState";
 import type { StudySelection } from "@/lib/route";
 import { useApi } from "@/lib/useApi";
 import { useChatPins } from "./FlowPins";
@@ -190,11 +191,11 @@ function IssueList({
 }
 
 function useStudyDraft(dataset: string) {
-  const [drafts, setDraft] = useAskDrafts(placeKey(dataset));
+  const [draftText, setDraft] = useFlowDraft(dataset);
   const talk = useOpenTalk();
   return (text: string) => {
-    const was = drafts.steward ?? "";
-    if (!was.includes(text)) setDraft("steward", [was, text].filter(Boolean).join("\n\n") + "\n");
+    const was = draftText;
+    if (!was.includes(text)) setDraft([was, text].filter(Boolean).join("\n\n") + "\n");
     talk();
   };
 }
@@ -435,7 +436,7 @@ function Comparison({
 }) {
   const s = d.series;
   const pins = useChatPins();
-  const [drafts, setDraft] = useAskDrafts(placeKey(context.dataset));
+  const [draftText, setDraft] = useFlowDraft(context.dataset);
   const openTalk = useOpenTalk();
   const { read, data, selection, active } = observed;
   const display = useStudyPictures(context.dataset, d.id);
@@ -463,7 +464,7 @@ function Comparison({
       detail: requestStudy(d, study, data, reference),
       point: { trial_id: d.id, output: data.output, image_id: data.image, reference },
     });
-    if (!drafts.steward?.trim()) setDraft("steward", t("review.requestGoal"));
+    if (!draftText?.trim()) setDraft(t("review.requestGoal"));
     openTalk();
   };
   return (

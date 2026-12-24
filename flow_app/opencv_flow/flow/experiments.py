@@ -642,7 +642,7 @@ def outcome(db, dataset, run_id, *, only_image=None):
     facts = operations.facts(db, run, moved=extra.get("moved"))
     return out | extra | {"results": results, "availability": facts.describe()}
 
-def select(db, dataset, run_id, expected, by):
+def select(db, dataset, run_id, expected, by, chat=None):
     """Decide the actual flow that ran, never the latest write or a preview."""
     with db.transaction():
         row = operations.run_row(db, dataset, run_id)
@@ -653,7 +653,25 @@ def select(db, dataset, run_id, expected, by):
                 "selection_conflict",
                 "使用中の版が変わりました。開き直してください。",
             )
-        return operations.confirm_selection(db, dataset, facts, by)
+        result = operations.confirm_selection(db, dataset, facts, by)
+        if not by.proposal_id and not by.decision_id:
+            from agent_app import agent_chat
+            target = agent_chat.chat_of(db, dataset, "steward", chat)
+            agent_chat.add(
+                db,
+                dataset,
+                "steward",
+                "note",
+                "flow_selected",
+                chat_id=target,
+                by_actor=by.who,
+                data={
+                    "note": "flow_selected",
+                    "revision": result["in_use"],
+                    "run_id": run_id,
+                },
+            )
+        return result
 
 def select_version(db, dataset, revision, by):
     """The legacy version route must have the same evidence as the outcome button."""

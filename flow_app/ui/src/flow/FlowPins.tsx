@@ -1,3 +1,4 @@
+import { useDraftPart } from "@/lib/chatDraft";
 import type { LookingAt } from "@/lib/talk";
 import { useExampleText } from "@/i18n/exampleText";
 import { LatestRegion } from "./RegionValues";
@@ -43,6 +44,7 @@ type OutputTool =
   | { frame: OutputImage; values?: never }
   | { values: "signal" | "grid"; frame?: never };
 export function usePins(
+  chat: number | null,
   key: string,
   image: PinImage | undefined,
   outputKey?: string,
@@ -66,10 +68,18 @@ export function usePins(
   const [tool, offerOutput] = useState<OutputTool & { scope: string }>();
   const [mode, setMode] = useState<Mode>(null);
   const [drawn, setDrawn] = useState<{ key: string; items: PickedTarget[] }>({ key, items: [] });
-  const [marked, setMarked] = useState<{ id?: string; regions: Regions }>({
-    regions: emptyRegions,
-  });
-  const [output, setOutput] = useState<{ scope: string; frame: OutputImage; regions: Regions }>();
+  const [selectedImage, setSelectedImage] = useDraftPart<
+    { id?: string; regions: Regions } | undefined
+  >(chat, "image", undefined);
+  const marked = selectedImage ?? { regions: emptyRegions };
+  const setMarked = (change: typeof marked | ((old: typeof marked) => typeof marked)) =>
+    setSelectedImage((old) => {
+      const next = typeof change === "function" ? change(old ?? { regions: emptyRegions }) : change;
+      return next.regions.items.length || next.id !== undefined ? next : undefined;
+    });
+  const [output, setOutput] = useDraftPart<
+    { scope: string; frame: OutputImage; regions: Regions } | undefined
+  >(chat, "output", undefined);
   const scope = JSON.stringify([key, image?.image_id, outputKey]);
   const offered = tool?.scope === scope ? tool : undefined;
   useEffect(() => {
@@ -96,20 +106,18 @@ export function usePins(
       old?.scope === scope ? { ...old, regions: editRegions(old.regions, action) } : old,
     );
   useEffect(() => {
-    if (output && output.scope !== scope) {
-      if (output.regions.items.length) toast.info(t("pin.outputReset"));
-      setOutput(undefined);
+    if (output && output.scope !== scope)
       setMode((current) => (current === "output" ? null : current));
-    }
   }, [output, scope]);
   const targets = key === drawn.key ? drawn.items : [];
-  const regions = image && marked.id === imageKey ? marked.regions : emptyRegions;
+  const imageScope = imageKey == null ? undefined : JSON.stringify([key, imageKey]);
+  const regions = image && marked.id === imageScope ? marked.regions : emptyRegions;
   const boxes = regions.items;
   const setTargets = (items: PickedTarget[]) => setDrawn({ key, items });
   const editImage = (action: RegionEdit) =>
     setMarked((old) => ({
-      id: imageKey,
-      regions: editRegions(old.id === imageKey ? old.regions : emptyRegions, action),
+      id: imageScope,
+      regions: editRegions(old.id === imageScope ? old.regions : emptyRegions, action),
     }));
   useEffect(() => {
     if (drawn.key !== key) {
@@ -119,12 +127,8 @@ export function usePins(
     }
   }, [drawn, key]);
   useEffect(() => {
-    if (marked.id != null && marked.id !== imageKey) {
-      if (marked.regions.items.length) toast.info(t("pin.photoReset"));
-      setMarked({ regions: emptyRegions });
-      setMode(null);
-    }
-  }, [marked, imageKey]);
+    if (marked.id != null && marked.id !== imageScope) setMode(null);
+  }, [marked.id, imageScope]);
 
   const clear = () => {
     saveStudy((now) => (now === studyNote ? undefined : now));
@@ -144,6 +148,8 @@ export function usePins(
     setMode((current) => (current === kind ? null : current));
   };
   return {
+    chat,
+    key,
     study,
     attachStudy,
     array,
@@ -312,7 +318,7 @@ export function PointImage({ layer }: { layer?: React.ReactNode }) {
   const image = frame ?? pins.image;
   const key = frame?.src ?? pins.image.image_id;
   return (
-    <div data-image-picker className="absolute inset-0 z-30 flex flex-col overflow-auto bg-sheet">
+    <div data-image-picker className="absolute inset-0 z-40 flex flex-col overflow-auto bg-sheet">
       <div className="sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b border-line bg-sheet px-4 py-2">
         <b className="text-body">{frame ? t("pin.onOutput", frame) : image.name}</b>
         {!frame && layer && (

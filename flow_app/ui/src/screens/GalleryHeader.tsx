@@ -30,6 +30,7 @@ export function GalleryHeader({
   flowLocation,
   onPlan,
   onResults,
+  onHistory,
   onGallery,
   onFlow,
 }: {
@@ -40,9 +41,10 @@ export function GalleryHeader({
 
   plan: PlanRef | null;
 
-  screen?: "flow" | "results" | "annotate";
+  screen?: "flow" | "results" | "history" | "annotate";
   onPlan?: () => void;
   onResults?: () => void;
+  onHistory?: () => void;
   onGallery?: () => void;
   onFlow?: () => void;
   flowLocation?: Pick<FlowRoute, "shown" | "imageId" | "process">;
@@ -73,26 +75,32 @@ export function GalleryHeader({
   const proposals = useApi<{ proposals: Proposal[] }>(`/v1/datasets/${datasetId}/proposals`);
   const waitingAt = (place: StageName, screen?: Purpose) =>
     boxesOn(proposals.data?.proposals ?? [], place).filter(
-      (p) => p.waiting && (!screen || screenOfBox(p) === screen),
+      (p) => p.waiting && p.tool !== "flow_select" && (!screen || screenOfBox(p) === screen),
     ).length;
-  const screens: { key: "plan" | "flow" | "results" | Purpose; name: string; waiting: number }[] = [
+  const screens: {
+    key: "plan" | "flow" | "results" | "history" | Purpose;
+    name: string;
+    waiting: number;
+  }[] = [
     { key: "plan", name: screenName("instruction"), waiting: waitingAt("instruction") },
 
     { key: "flow", name: t("flow.screen"), waiting: 0 },
     { key: "results", name: t("runs.screen"), waiting: 0 },
+    { key: "history", name: t("report.tab.history"), waiting: 0 },
     {
       key: "annotate",
       name: t("apply.screen.annotate"),
       waiting: waitingAt("production", "annotate"),
     },
   ];
-  const choose = (key: "plan" | "flow" | "results" | Purpose) => {
+  const choose = (key: "plan" | "flow" | "results" | "history" | Purpose) => {
     if (mainPage && key === current) return;
     if (key === "plan" && onPlan) return onPlan();
     if (key === "results" && onResults) return onResults();
+    if (key === "history" && onHistory) return onHistory();
     if (key === "flow" && onFlow) return onFlow();
     if (key === "annotate" && onGallery) return onGallery();
-    if (key === "flow" || key === "results" || key === "annotate") {
+    if (key === "flow" || key === "results" || key === "history" || key === "annotate") {
       if (current === "plan" && openFromPlan(datasetId, key)) return;
       go({
         screen: "flow",
@@ -100,7 +108,8 @@ export function GalleryHeader({
         shown: null,
         imageId: null,
         ...flowLocation,
-        results: key === "results" ? true : undefined,
+        results: key === "results" || key === "history" ? true : undefined,
+        tab: key === "history" ? "history" : undefined,
         gallery: key === "annotate" ? true : undefined,
       });
       return;

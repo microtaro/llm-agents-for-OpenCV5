@@ -1,8 +1,10 @@
 import json
 import os
+import queue
 import selectors
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 from . import supplement_child
@@ -11,6 +13,13 @@ CHILD = Path(supplement_child.__file__)
 SECONDS = 60
 MEMORY_MB = 4096
 
+PIPE_READER = os.name == "nt"
+def _read_replies(stream, replies):
+    try:
+        for line in stream:
+            replies.put(line)
+    finally:
+        replies.put("")
 class StepFailed(Exception):
     """A supplement step that did not give its outputs: the step's refusal."""
 
@@ -33,6 +42,7 @@ class Supplements:
         self.memory_mb = memory_mb or MEMORY_MB
         self.process = None
         self.jobs = 0
+        self.replies = None
         self.log = None
 
         self.kept = {}
@@ -76,6 +86,24 @@ class Supplements:
             preexec_fn=_limit(self.memory_mb) if os.name == "posix" else None,  # noqa: PLW1509
         )
 
+        if PIPE_READER:
+            self.replies = queue.SimpleQueue()
+            threading.Thread(
+                target=_read_replies,
+                args=(self.process.stdout, self.replies),
+                daemon=True,
+            ).start()
+    def _readline(self):
+        if self.replies is not None:
+            try:
+                return self.replies.get(timeout=self.seconds)
+            except queue.Empty:
+                return None
+        with selectors.DefaultSelector() as selector:
+            selector.register(self.process.stdout, selectors.EVENT_READ)
+            if not selector.select(self.seconds):
+                return None
+        return self.process.stdout.readline()
     def _stop(self):
         if self.process is not None:
             self.process.kill()
@@ -103,15 +131,12 @@ class Supplements:
         (job / "job.json").write_text(json.dumps({"code": code}), "utf-8")
         self.process.stdin.write(f"{job}\n")
         self.process.stdin.flush()
-        with selectors.DefaultSelector() as selector:
-            selector.register(self.process.stdout, selectors.EVENT_READ)
-            ready = selector.select(self.seconds)
-        if not ready:
+        line = self._readline()
+        if line is None:
             self._stop()
             raise StepFailed(
                 f"{code}: stopped after {self.seconds} s (the step's time limit)"
             )
-        line = self.process.stdout.readline()
         if not line:
             self._stop()
             tail = self._log_tail()

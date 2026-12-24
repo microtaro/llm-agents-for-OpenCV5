@@ -46,6 +46,7 @@ class LookingAt(Model):
 
     flow: feedback.FlowFocus | None = None
 
+    view: Literal["gallery", "flow", "report", "history", "output"] | None = None
     dataset_id: Annotated[str, StringConstraints(max_length=100)] | None = None
     stage: Literal["instruction", "production"] | None = None
 
@@ -208,12 +209,27 @@ def last_line(db, chat_id):
         (chat_id,),
     )
 
+def repeated_choices(db, chat, mentioned):
+    if not chat or not mentioned:
+        return []
+    row = db.one(
+        "SELECT kind,closed_at,data_json FROM agent_events WHERE chat_id=? "
+        "AND (kind='question' OR json_array_length(data_json,'$.decision_ids')>0) "
+        "ORDER BY id DESC LIMIT 1",
+        (chat,),
+    )
+    if not row or (row["kind"] == "question" and not row["closed_at"]):
+        return []
+    ids = json.loads(row["data_json"] or "{}").get("decision_ids", [])
+    return ids if set(mentioned).intersection(ids) else []
 def waiting_lines(db, dataset_id):
     """The lines of a place (a dataset, the library: None) waiting for the person (WAITING),
     the oldest first."""
     return db.execute(
-        "SELECT * FROM agent_events WHERE dataset_id IS ? AND closed_at IS NULL"
-        f" AND kind IN ({','.join('?' * len(WAITING))}) ORDER BY id",
+        "SELECT * FROM agent_events e WHERE dataset_id IS ? AND closed_at IS NULL"
+        f" AND kind IN ({','.join('?' * len(WAITING))})"
+        " AND NOT EXISTS (SELECT 1 FROM agent_chats c WHERE c.id=e.chat_id"
+        " AND c.deleted_at IS NOT NULL) ORDER BY id",
         (dataset_id, *WAITING),
     )
 
@@ -260,7 +276,18 @@ def chat_row(db, chat_id):
         db.one("SELECT * FROM agent_chats WHERE id=?", (chat_id,)) if chat_id else None
     )
 
-def add(db, dataset_id, agent, kind, text, by_actor=None, chat_id=None, **extra):
+def add(
+    db,
+    dataset_id,
+    agent,
+    kind,
+    text,
+    by_actor=None,
+    chat_id=None,
+    proposes=(),
+    keep=(),
+    **extra,
+):
 
     with db.transaction():
         given = chat_id or (
@@ -275,8 +302,6 @@ def add(db, dataset_id, agent, kind, text, by_actor=None, chat_id=None, **extra)
             by_actor = (
                 actors.SERVER if kind in ("note", "failed") else actors.agent(agent)
             )
-        if kind == "question":
-            close_questions(db, chat_id)
         db.execute("UPDATE agent_chats SET updated_at=? WHERE id=?", (now(), chat_id))
         db.execute(
             "INSERT INTO agent_events(dataset_id,agent,kind,text,by_actor,created_at,"
@@ -300,7 +325,17 @@ def add(db, dataset_id, agent, kind, text, by_actor=None, chat_id=None, **extra)
                 chat_id,
             ),
         )
-        return db.one("SELECT last_insert_rowid()")[0]
+        event_id = db.one("SELECT last_insert_rowid()")[0]
+        if proposes or kind == "question":
+            retained = set(proposes)
+            if proposes and kind != "question":
+                retained.update(keep)
+            moved_on(db, chat_id, event_id, retained)
+        return event_id
+def moved_on(db, chat_id, event_id, keep):
+    from .proposals import withdraw_passed
+    close_questions(db, chat_id, but=event_id)
+    withdraw_passed(db, chat_id, keep)
 
 def event_out(row):
     return {
@@ -444,7 +479,7 @@ def has_values(data):
         if isinstance(o, dict)
     )
 
-def close_questions(db, chat_id, only_plain=False):
+def close_questions(db, chat_id, only_plain=False, but=None):
     """The chat's open questions closed: by a newer question (it replaces them), or, only_plain,
     by the person's words (they answer a question of words; one with values stays open until
     it is answered, replaced or its plan changes). The ids closed, oldest first."""
@@ -452,8 +487,8 @@ def close_questions(db, chat_id, only_plain=False):
     with db.transaction():
         for row in db.execute(
             "SELECT id, data_json FROM agent_events WHERE chat_id=? AND kind='question'"
-            " AND closed_at IS NULL ORDER BY id",
-            (chat_id,),
+            " AND closed_at IS NULL AND id IS NOT ? ORDER BY id",
+            (chat_id, but),
         ):
             if not (only_plain and has_values(json.loads(row["data_json"] or "{}"))):
                 close_event(db, row["id"])

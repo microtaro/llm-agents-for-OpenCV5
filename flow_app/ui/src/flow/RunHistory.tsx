@@ -1,10 +1,11 @@
 import { useExampleText } from "@/i18n/exampleText";
 import { useState, type ReactNode, type Ref } from "react";
-import { ChevronRight, History } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { useReportSections } from "@/lib/viewState";
 import type { Loaded } from "@/lib/useApi";
-import type { ReportTab, ReportSelection } from "@/lib/route";
+import type { PlanRef, ReportTab, ReportSelection } from "@/lib/route";
 import { ReportOverview } from "./ReportOverview";
-import { Development } from "./ReportBasis";
+import { DevelopmentHistory } from "./DevelopmentHistory";
 import "./report.css";
 import { t } from "@/i18n";
 import { StudyProgress } from "./StudyPanel";
@@ -22,6 +23,7 @@ const link =
 
 export function RunHistory({
   context,
+  onPlan,
   runs,
   toolbar,
   back,
@@ -49,6 +51,7 @@ export function RunHistory({
   navigate,
 }: StudyNavigation & {
   context: StudyView;
+  onPlan: (ref: PlanRef) => void;
   runs: FlowRun[];
   toolbar: ReactNode;
   back: ReactNode;
@@ -70,6 +73,7 @@ export function RunHistory({
   problem?: string | null;
   alerts: ReactNode;
 }) {
+  const section = useReportSections(context.dataset + ".history");
   const [filter, setFilter] = useState("all");
   const [expand, setExpand] = useState(false);
   const word = useExampleText();
@@ -89,51 +93,57 @@ export function RunHistory({
       (filter === "ai" && history.get(r.id)?.started_by.startsWith("agent:")) ||
       (filter === "trials" && (r.way || r.moved?.length)),
   );
-  const message = error ?? options.error?.message ?? problem;
+  const trail = tab === "history";
+  const message =
+    (trail ? undefined : error) ?? options.error?.message ?? (trail ? undefined : problem);
   return (
     <main
+      key={tab}
       className="min-h-0 flex-1 overflow-y-auto bg-surface text-body min-[650px]:[scrollbar-gutter:stable]"
       data-run-history
     >
       <div className="report-shell space-y-3 px-3 py-3 sm:px-4" data-history-content>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {back}
-          <h1 className="m-0 text-title font-semibold">{t("runs.screen")}</h1>
-          {toolbar}
-          {alerts}
+          <h1 className="m-0 text-title font-semibold">
+            {t(trail ? "report.tab.history" : "runs.screen")}
+          </h1>
+          {!trail && toolbar}
+          {!trail && alerts}
         </div>
         {message && (
           <p role="alert" className="text-failed">
             {message}
           </p>
         )}
-        {context.error && (
+        {!trail && context.error && (
           <p role="alert" className="text-failed">
             {context.error}
           </p>
         )}
-        <nav className="report-tabs" aria-label={t("report.tabs")}>
-          {(["overview", "parameters", "history"] as const).map((key) => (
-            <button
-              key={key}
-              type="button"
-              data-report-tab={key}
-              aria-pressed={key === tab}
-              onClick={() => {
-                if (key !== tab) navigate(key, report);
-              }}
-            >
-              {key === "history" && <History size={15} />}
-              {t(`report.tab.${key}`)}
-            </button>
-          ))}
-        </nav>
-        {current && current.state !== "done" && (
+        {!trail && (
+          <nav className="report-tabs" aria-label={t("report.tabs")}>
+            {(["overview", "parameters"] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                data-report-tab={key}
+                aria-pressed={key === tab}
+                onClick={() => {
+                  if (key !== tab) navigate(key, report);
+                }}
+              >
+                {t(`report.tab.${key}`)}
+              </button>
+            ))}
+          </nav>
+        )}
+        {!trail && current && current.state !== "done" && (
           <div role="status" className="text-processing-ink">
             {t(current.state === "running" ? "flow.running" : "flow.summary.aborted")}
           </div>
         )}
-        {historical && (
+        {!trail && historical && (
           <div className="text-small text-processing-ink">
             {t("report.past")}{" "}
             {(tab !== "overview" || !defaultRun) && (
@@ -193,13 +203,16 @@ export function RunHistory({
           />
         )}
         {tab === "history" && (
-          <Development
+          <DevelopmentHistory
+            key={context.dataset}
             dataset={context.dataset}
+            onPlan={onPlan}
+            compare={open}
             select={(id, choice) => navigate("overview", id, choice, true)}
           />
         )}
         {tab === "history" && s && (
-          <details className="border-t border-line pt-2 text-body">
+          <details {...section("progress")} className="border-t border-line pt-2 text-body">
             <summary className={link}>
               {t("report.latestHistory")}　
               {latest?.record_number != null && t("report.record", { n: latest.record_number })} ▾
@@ -207,13 +220,13 @@ export function RunHistory({
             <div className="mt-2 rounded-lg border border-line bg-sheet p-3">
               <StudyProgress
                 context={{ ...context, compare: pick }}
-                params={() => navigate("parameters", report)}
+                params={() => navigate("parameters", report, assessment, true)}
               />
             </div>
           </details>
         )}
         {tab === "history" && (
-          <details className="mt-3 space-y-3 border-t border-line pt-2">
+          <details {...section("runs")} className="mt-3 space-y-3 border-t border-line pt-2">
             <summary className={link}>{t("work.allRuns", { n: all.length })} ▾</summary>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="m-0 text-title font-semibold">
@@ -274,7 +287,14 @@ export function RunHistory({
                             {t(`runs.author.${author}`)}
                           </span>
                           {verdict && (
-                            <span className="text-small text-action">
+                            <span
+                              className={
+                                "text-small " +
+                                (verdict.status === "verified"
+                                  ? "text-annotated-ink"
+                                  : "basis-attention")
+                              }
+                            >
                               {t(`study.phase.${verdict.status}`)}
                             </span>
                           )}

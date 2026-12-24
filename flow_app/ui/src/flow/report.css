@@ -21,10 +21,6 @@
   font-weight: 550;
   color: var(--muted);
 }
-.report-tabs button:last-child {
-  margin-left: auto;
-  font-size: var(--text-small);
-}
 .report-tabs button:hover {
   color: var(--ink);
 }

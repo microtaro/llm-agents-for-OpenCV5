@@ -1,3 +1,4 @@
+import { useFlowChat } from "@/lib/chatDraft";
 import { datasetName, exampleText } from "@/i18n/exampleText";
 import { SettingsButton } from "@/components/SettingsButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -64,7 +65,9 @@ export function Loupe({
   among = false,
   sides = null,
   finding = null,
+  xywh,
 }: {
+  xywh?: [number, number, number, number];
   datasetId: string;
   imageId: string;
   stage: StageName;
@@ -187,6 +190,7 @@ export function Loupe({
   );
   const imageKey = item ? JSON.stringify([outputKey, alone]) : undefined;
   const pins = usePins(
+    useFlowChat(datasetId),
     datasetId,
     item ? { ...item.image, image_id: item.image.id } : undefined,
     imageKey,
@@ -261,7 +265,9 @@ export function Loupe({
   const marked =
     found?.box && found.image_id === imageId
       ? { box: found.box, label: t("loupe.finding.mark") }
-      : null;
+      : xywh
+        ? { box: xywh, label: t("loupe.link.mark") }
+        : null;
   const findingNote = found && found.image_id === imageId && (
     <p className="mx-5 mt-2 mb-0 rounded-md border border-dashed border-action px-2 py-1 text-body">
       <span className="text-muted-foreground">{t("loupe.finding.title")}</span> {found.text}

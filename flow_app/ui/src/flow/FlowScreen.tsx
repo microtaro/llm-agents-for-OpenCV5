@@ -1,3 +1,5 @@
+import { useCallback } from "react";
+import { useFlowDraft, useFlowChat } from "@/lib/chatDraft";
 import { flowWords, type FlowWords, useExampleText } from "@/i18n/exampleText";
 import { Refusal } from "./Refusal";
 import { withDataViews, DiagramContext } from "./LookValue";
@@ -15,19 +17,14 @@ import {
   imageLoupe,
   leaveFlowPage,
   visitFlowPage,
+  outsideFlowOrigin,
   visitPlan,
   visitArgument,
   type FlowRoute,
   type ProcessSelection,
   type ReportSelection,
 } from "@/lib/route";
-import {
-  useTaskInput,
-  useFlowPanel,
-  placeKey,
-  useAskDrafts,
-  useRememberDataset,
-} from "@/lib/viewState";
+import { useTaskInput, useFlowPanel, useRememberDataset } from "@/lib/viewState";
 import { RunHistory } from "./RunHistory";
 import { RunButton, RunContext } from "./RunButton";
 import { Play } from "lucide-react";
@@ -50,7 +47,8 @@ import { StageGallery } from "./StageGallery";
 import { LOOK_FRESH_MS } from "./previewQueue";
 import { galleryInspection, inspections, resultSelection, stageNumber } from "./inspection";
 import { FlowResults, type Review } from "./FlowResults";
-import type { Outcome, RunOption } from "./outcomes";
+import { fitsMask, shapes, type Outcome, type RunOption } from "./outcomes";
+import { OutcomeFrame } from "./OutcomePicture";
 import { reportRun, reportTab } from "./report";
 import { Below } from "@/flow/Below";
 import { StepPreview, views, type PreviewFocus } from "./StepPreview";
@@ -193,10 +191,17 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
   const historyView = resultsPage && !result;
   const overviewTab = historyView && tab === "overview";
   const visibleReport = useRef<ReportSelection>(null);
+  const [viewedReport, setViewedReport] = useState<ReportSelection | null>(null);
+  const trackReport = useCallback((next: ReportSelection | null) => {
+    visibleReport.current = next;
+    setViewedReport((old) =>
+      old?.image === next?.image && old?.output === next?.output ? old : next,
+    );
+  }, []);
   const galleryRun = galleryPage ? (result ?? route.report) : undefined;
   const runs = useApi<{ runs: FlowRun[] }>(base + "/runs");
   const sweeps = useApi<{ sweeps: KeptSweep[] }>(
-    overviewTab || galleryPage ? null : base + "/sweeps",
+    (historyView && tab !== "parameters") || galleryPage ? null : base + "/sweeps",
   );
 
   const recent = sweeps.previous ? [] : (sweeps.data?.sweeps ?? []);
@@ -490,10 +495,21 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
     !range &&
     !trial;
   const savedExample = useApi<Outcome>(
-    showLogic && looked && run?.state === "done" && !movedNumbers.length
+    viewingFlow && looked && run?.state === "done" && !movedNumbers.length
       ? `${base}/outcomes/${run.id}?image=${encodeURIComponent(looked)}`
       : null,
   );
+  const pinResult =
+    !savedExample.previous && savedExample.data?.id === run?.id
+      ? savedExample.data?.results.find((r) => r.image_id === looked && !r.refusal)
+      : undefined;
+  const pinSource = inputs?.find((i) => i.image_id === looked);
+  const layerName =
+    pinResult &&
+    pinSource &&
+    Object.keys(pinResult.outputs).find(
+      (name) => fitsMask(pinResult.outputs[name], pinSource) || shapes(pinResult, name).length > 0,
+    );
   const cards = !showLogic && (mode === "view" || mode === "compare") && sections.length > 0;
   const savedDisplay = viewGraph?.display;
   const generated = useDisplayChoices(
@@ -683,6 +699,7 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
       }
     : null;
   const setReview = (next: Review) => show({ review: next });
+  const outside = outsideFlowOrigin(route, window.history.state);
   const reviewParent =
     origin ?? (resultsPage || range || trial ? { ...route, result: undefined } : undefined);
   const checkSource: CheckSource | undefined =
@@ -983,7 +1000,7 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
   const stoppedHere = look.data && !look.previous && stoppedAt(look.data.steps)?.[0] === node?.id;
   const hasSide = args.length > 0 || stoppedHere;
 
-  const inspectingPreview = !galleryRun && (galleryPage || (viewingFlow && !whole));
+  const inspectingPreview = !!review || (!galleryRun && (galleryPage || (viewingFlow && !whole)));
   useEffect(() => {
     if (!stepShown && !inspectingPreview) {
       setMovedState((had) => (Object.keys(had.values).length ? { ...had, values: {} } : had));
@@ -1037,6 +1054,7 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
   const pinImage =
     dataset.data?.images.find((i) => i.image_id === looked) ?? dataset.data?.images[0];
   const pins = usePins(
+    useFlowChat(datasetId),
     datasetId +
       "|" +
       (historyView
@@ -1058,8 +1076,15 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
         ])
       : undefined,
   );
-  const talkImage =
-    historyView || galleryPage ? null : pins.boxes.length ? pinImage?.image_id : looked;
+  const talkImage = overviewTab
+    ? (viewedReport?.image ?? reportView?.image)
+    : galleryPage
+      ? (reportView?.image ?? looked)
+      : historyView
+        ? null
+        : pins.boxes.length
+          ? pinImage?.image_id
+          : looked;
   const canPick = !!(
     !galleryPage &&
     !historyView &&
@@ -1109,7 +1134,7 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
           }
         : historyView
           ? tab === "overview" && report
-            ? { run: report }
+            ? { run: report, output: viewedReport?.output ?? reportView?.output ?? undefined }
             : write || typeof shown === "number"
               ? { ...source, ...(pins.study ? { study: pins.study.point } : {}) }
               : undefined
@@ -1205,7 +1230,16 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
       shown={shown}
       onPick={(shown) => {
         setBefore(null);
-        show({ results: historyView, shown });
+        if (historyView || !viewingFlow) show({ results: historyView, shown });
+        else
+          go({
+            screen: "flow",
+            datasetId,
+            shown,
+            imageId: looked,
+            page: { mode },
+            process: inspecting ?? process,
+          });
       }}
     />
   );
@@ -1314,9 +1348,50 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
     inspectImage(view?.image ?? looked, port || process);
   };
   const returnToFlow =
-    (historyView || galleryPage) && fromFlow ? () => leaveFlowPage(route, fromFlow) : undefined;
-  const openReport = () =>
-    visitFlowPage({ screen: "flow", results: true, datasetId, shown, imageId: looked, process });
+    historyView && !overviewTab && fromFlow ? () => leaveFlowPage(route, fromFlow) : undefined;
+  const openReport = () => {
+    if (origin && datasetPage(origin) === "results" && tab === "history")
+      return leaveFlowPage(route, origin);
+    visitFlowPage({
+      screen: "flow",
+      results: true,
+      datasetId,
+      shown,
+      imageId: looked,
+      process,
+      ...(tab === "history"
+        ? {
+            report,
+            assessment,
+            reportView,
+            comparison,
+            evidence,
+            latestOutput,
+            tab: comparison ? "parameters" : "overview",
+          }
+        : {}),
+    });
+  };
+  const openHistory = () => {
+    if (origin && datasetPage(origin) === "history") return leaveFlowPage(route, origin);
+    const target: FlowRoute = {
+      screen: "flow",
+      results: true,
+      tab: "history",
+      datasetId,
+      shown,
+      imageId: looked,
+      process,
+      report,
+      assessment,
+      reportView: overviewTab ? (visibleReport.current ?? reportView) : reportView,
+      comparison,
+      evidence,
+      latestOutput,
+    };
+    if (historyView) followReport(target);
+    else visitFlowPage(target);
+  };
   const inDetail = belowShown || !!(bigNode && previewGraph);
   const rootTools = !range && !trial && !inDetail && !movedNumbers.length && shown !== null;
   const content = (
@@ -1327,15 +1402,46 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
         focusFlow
         datasetId={datasetId}
         looking={{
+          view: galleryPage
+            ? "gallery"
+            : historyView
+              ? tab === "history"
+                ? "history"
+                : "report"
+              : review
+                ? "output"
+                : "flow",
           ...(flowFocus ? { flow: flowFocus } : {}),
-          ...(talkImage ? { image_id: talkImage, image_name: pinImage?.name } : {}),
+          ...(talkImage
+            ? {
+                image_id: talkImage,
+                image_name: inputs?.find((item) => item.image_id === talkImage)?.name,
+              }
+            : {}),
           ...(pins.boxes.length && talkImage
             ? { pointed: pins.boxes.map((xywh) => ({ xywh })) }
             : {}),
         }}
       >
         <div className="@container/flow-work relative flex min-h-dvh flex-col min-[650px]:h-dvh">
-          {!review && !galleryPage && <PointImage />}
+          {!review && !galleryPage && (
+            <PointImage
+              layer={
+                layerName && pinSource && pinResult ? (
+                  <OutcomeFrame
+                    layer={{ run: run?.id, result: pinResult }}
+                    image={pinSource}
+                    name={layerName}
+                    datasetId={datasetId}
+                    palette={{}}
+                    item={0}
+                    samples={false}
+                    overlay
+                  />
+                ) : undefined
+              }
+            />
+          )}
           <GalleryHeader
             datasetId={datasetId}
             dataset={dataset.data}
@@ -1355,8 +1461,9 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
                   : route,
               )
             }
+            onHistory={openHistory}
             onResults={
-              galleryPage && (galleryRun || comparison || tab !== "overview")
+              galleryPage && tab !== "history" && (galleryRun || comparison || tab !== "overview")
                 ? returnToReport
                 : (backToResults ?? openReport)
             }
@@ -1386,7 +1493,11 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
               dataset={dataset.data ?? null}
               review={review}
               fromHistory={resultsPage}
-              backLabel={reviewParent && returnLabel(reviewParent)}
+              backLabel={
+                outside
+                  ? t(outside.screen === "library" ? "inspect.backLibrary" : "inspect.backPlan")
+                  : reviewParent && returnLabel(reviewParent)
+              }
               onHistory={(id) =>
                 visitFlowPage({
                   screen: "flow",
@@ -1404,21 +1515,23 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
               initialStep={field && !partChosen ? (bigNode?.refName ?? field.id) : undefined}
               onVisit={(review) => show({ review }, true)}
               onClose={(image, source) =>
-                origin
-                  ? leaveFlowPage(route, origin)
-                  : show(
-                      {
-                        shown: resultsPage
-                          ? undefined
-                          : range || trial
-                            ? chosen
-                            : (source ?? chosen),
-                        results: resultsPage,
-                        imageId: image ?? looked,
-                        finding: null,
-                      },
-                      true,
-                    )
+                outside
+                  ? window.history.back()
+                  : origin
+                    ? leaveFlowPage(route, origin)
+                    : show(
+                        {
+                          shown: resultsPage
+                            ? undefined
+                            : range || trial
+                              ? chosen
+                              : (source ?? chosen),
+                          results: resultsPage,
+                          imageId: image ?? looked,
+                          finding: null,
+                        },
+                        true,
+                      )
               }
               onCopy={(id) => {
                 invalidate(datasetId);
@@ -1433,6 +1546,7 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
           ) : historyView ? (
             <RunHistory
               context={studyView}
+              onPlan={(ref) => visitPlan(route, ref)}
               current={run}
               loading={runs.loading || overview.loading}
               shown={shown}
@@ -1479,7 +1593,7 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
               report={report}
               assessment={assessment}
               defaultReport={defaultReport}
-              visibleReport={visibleReport}
+              visibleReport={trackReport}
               navigate={(next, id, selected, follow) =>
                 (follow ? followReport : goReplacing)({
                   screen: "flow",
@@ -1575,7 +1689,16 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
                       logicPath: showLogic ? logicGoal?.output : paths?.selected,
                     });
                   }}
-                  version={versionPicker}
+                  version={
+                    <>
+                      {versionPicker}
+                      {sections.length > 0 && (
+                        <span className="text-small text-muted-foreground">
+                          {t(projection ? "flow.byExplanation" : "flow.byAuthor")}
+                        </span>
+                      )}
+                    </>
+                  }
                   inUse={shown === overview.data?.in_use}
                   run={detail.previous ? null : detail.data}
                   checks={checkSource}
@@ -2453,13 +2576,13 @@ function ProblemBar({
 
 function ContinueFlow({ datasetId }: { datasetId: string }) {
   const openTalk = useOpenTalk();
-  const [drafts, setDraft] = useAskDrafts(placeKey(datasetId));
+  const [draftText, setDraft] = useFlowDraft(datasetId);
   return (
     <button
       type="button"
       className="ml-2 text-action underline"
       onClick={() => {
-        if (!drafts.steward?.trim()) setDraft("steward", t("flow.resumeDraft"));
+        if (!draftText?.trim()) setDraft(t("flow.resumeDraft"));
         openTalk();
       }}
     >

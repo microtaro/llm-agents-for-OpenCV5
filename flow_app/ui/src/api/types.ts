@@ -121,6 +121,7 @@ export interface PlanState {
 }
 
 export interface TurnPlace {
+  links?: { agent: AgentKey; chat: number; line?: number; box?: string; title: string }[];
   dataset_id: string | null;
   name: string | null;
   boxes: number;
@@ -719,6 +720,7 @@ export interface OutcomePlace {
 
 export interface Shown {
 
+  xywh?: [number, number, number, number];
   display?: { write?: number; revision?: number };
   outcome?: OutcomePlace;
   type: ObjectType;

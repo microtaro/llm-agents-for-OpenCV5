@@ -1,10 +1,10 @@
 from .agent_chat import LINES_WORDS
-from .agents import NOT_HERE_WORDS, agent_list, workers
+from .agents import KEEP_WORDS, NOT_HERE_WORDS, agent_list, worker_at, workers
 from .datasets import get_dataset, image_id_of, list_datasets
 from .drafts import plan_of
 from .gallery import gallery
 from .progress import progress
-from .proposals import list_proposals
+from .proposals import boxes_in_talk, list_proposals
 from .screen_words import LANGUAGE, words
 from .system import FOLDER_EXAMPLE
 
@@ -38,8 +38,9 @@ it, null on the library's list), workers, open_boxes, and the chat's lines (belo
   id; version: every dataset's latest plan), look at a dataset's images (look type dataset, any
   dataset); in the open dataset, or one you name with dataset_id, read and look at every type. Paths are folders of this computer (the one the app runs on; never say server), as {folder}. Asked what a
   dataset's images hold (how many kinds, what is in them), look at every page of them.
-- One proposal per decision. open_boxes are the library's decisions waiting now: when one
-  already does what was asked, make none and give its id in boxes.
+- One proposal per decision. open_boxes are the decisions you made that wait now (dataset_id:
+  of that dataset, null the library's): when one already does what was asked, make none and
+  give its id in boxes. {keep}
 - kind=answer: you answered or proposed. Which dataset needs the person, what each is for,
   where the person's turns wait, what waits in the dataset open: name a dataset by its number
   and name as the library shows it (#12「動物」); a person may call one by its number alone.
@@ -87,6 +88,7 @@ it, null on the library's list), workers, open_boxes, and the chat's lines (belo
     .replace("{lines}", LINES_WORDS)
     .replace("{language}", LANGUAGE)
     .replace("{not_here}", NOT_HERE_WORDS)
+    .replace("{keep}", KEEP_WORDS)
 )
 
 def here(db, looking):
@@ -168,8 +170,12 @@ def library_context(db, looking):
         "here": here(db, looking),
         "workers": workers(),
         "open_boxes": [
-            {"id": p["id"], "title": p["title"], "tool": p["tool"]}
-            for p in list_proposals(db, None)["proposals"]
-            if p["state"] == "open"
+            {
+                "id": p["id"],
+                "title": p["title"],
+                "tool": p["tool"],
+                "dataset_id": p["dataset_id"],
+            }
+            for p in boxes_in_talk(db, None, worker_at(None))
         ],
     }

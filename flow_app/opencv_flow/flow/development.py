@@ -10,6 +10,9 @@ def _runs(db, dataset):
         dict(r)
         for r in db.execute(
             """SELECT r.id, r.started_at AS at,r.state,r.images,r.failed,r.write_id,
+                      r.revision,r.dataset_id,rec.instruction_revision,
+                      json_extract(r.settings_json, '$.plan_ref') AS plan_ref,
+                      w.from_revision,w.from_write_id,
                       rec.number,j.state AS task_state,
                       g.goal_id, w.reason AS edit_reason, w.changes_json
                FROM flow_runs r
@@ -130,6 +133,7 @@ def _goal(row, runs, through=None):
         "at": row["opened_at"],
         "question": json.loads(row["plan_json"])["goal"],
         "decision": review and review["decision"],
+        "decided_at": review and review.get("at"),
         "reason": review and review["reason"],
         "reviewed_run": review and review["run_id"],
         "runs": ordinary,
@@ -228,7 +232,100 @@ def _edits(change):
         "parts": change.get("flow", []),
     }
 
+_PLAN_FIELDS = {
+    "goal": ("goal",),
+    "outputs": ("label_definitions", "output_goals"),
+    "acceptance": ("acceptance",),
+    "leave_out": ("leave_out",),
+    "references": ("references", "references_why", "samples"),
+    "text": ("text",),
+    "conditions": ("applicability",),
+}
+def _plan_text(payload, field):
+    if field == "outputs":
+        names = [
+            item.get("name")
+            for key in ("output_goals", "label_definitions")
+            for item in payload.get(key) or []
+            if isinstance(item, dict) and item.get("name")
+        ]
+        return ", ".join(dict.fromkeys(names))[:300]
+    value = payload.get(field)
+    return value.strip()[:400] if isinstance(value, str) else ""
+def _plans(db, dataset):
+    from agent_app import drafts, instructions
+    previous = None
+    versions = list(instructions.version_rows(db, dataset))
+    draft = drafts.plan_draft(db, dataset)
+    if draft and draft["write_id"]:
+        versions.append(draft)
+    for row in versions:
+        current = json.loads(row["payload_json"])
+        pending = row is draft
+        changes = []
+        if previous is not None:
+            changed = {
+                key
+                for key in current.keys() | previous.keys()
+                if current.get(key) != previous.get(key)
+            }
+            for field, keys in _PLAN_FIELDS.items():
+                if changed.intersection(keys):
+                    before, after = (
+                        _plan_text(previous, field),
+                        _plan_text(current, field),
+                    )
+                    changes.append(
+                        {
+                            "field": field,
+                            **(
+                                {"before": before, "after": after}
+                                if before != after
+                                else {}
+                            ),
+                        }
+                    )
+                    changed.difference_update(keys)
+            if changed:
+                changes.append({"field": "other"})
+        yield {
+            "kind": "plan",
+            "at": row["updated_at"] if pending else row["created_at"],
+            "ref": {"write": row["write_id"]}
+            if pending
+            else {"revision": row["revision"]},
+            "initial": previous is None,
+            "goal": _plan_text(current, "goal")
+            or _plan_text(current, "text")
+            or _plan_text(current, "outputs"),
+            "changes": changes,
+        }
+        previous = current
+def _uses(db, dataset, regular):
+    for row in db.execute(
+        """SELECT u.id, u.revision, u.set_by, u.set_at, u.run_id, v.note, v.parent
+           FROM flow_in_use u JOIN flow_versions v
+           ON v.dataset_id=u.dataset_id AND v.revision=u.revision
+           WHERE u.dataset_id=? ORDER BY u.id""",
+        (dataset,),
+    ):
+        run = regular.get(row["run_id"])
+        yield {
+            "kind": "use",
+            "id": row["id"],
+            "at": row["set_at"],
+            "revision": row["revision"],
+            "parent": row["parent"],
+            "note": row["note"],
+            "actor": "person"
+            if row["set_by"] == "person"
+            else "agent"
+            if is_agent(row["set_by"])
+            else "external",
+            "run": _summary(run) if run else None,
+        }
 def entries(db, dataset):
+    from .reports import baseline
     dataset_row(db, dataset)
     rows = _runs(db, dataset)
     regular = {r["id"]: r for r in rows}
@@ -238,9 +335,11 @@ def entries(db, dataset):
 
     editions = {}
     for s in db.execute(
-        """SELECT s.*,e.facts_json,j.state AS task_state
+        """SELECT s.*,e.facts_json,j.state AS task_state, a.text AS request
                     FROM flow_studies s LEFT JOIN flow_report_evidence e ON e.study_id=s.id
                     LEFT JOIN jobs j ON j.id=s.job_id AND j.dataset_id=s.dataset_id
+                    LEFT JOIN agent_events a ON a.id=j.request_event_id AND a.dataset_id=s.dataset_id
+                    AND a.kind='human' AND a.by_actor='person'
                     WHERE s.dataset_id=? ORDER BY s.id""",
         (dataset,),
     ):
@@ -249,10 +348,16 @@ def entries(db, dataset):
         meta = json.loads(s["assessment_json"])
         report = meta.get("report") or {}
         n = editions[r["id"]] = editions.get(r["id"], 0) + 1
+        plan = (
+            {"revision": r["instruction_revision"]}
+            if r["instruction_revision"]
+            else json.loads(r["plan_ref"] or "null")
+        )
+        if plan and not (plan.get("write") or plan.get("revision")):
+            plan = None
+        facts = json.loads(s["facts_json"] or "{}")
         if s["facts_json"]:
-            grouped_trials.update(
-                t["id"] for t in json.loads(s["facts_json"])["ranges"]
-            )
+            grouped_trials.update(t["id"] for t in facts["ranges"])
         else:
             grouped_trials.update(
                 c["trial_id"]
@@ -266,6 +371,16 @@ def entries(db, dataset):
                 "kind": "report",
                 "id": s["id"],
                 "edition": n,
+                "plan": plan,
+                "request": s["request"],
+                "flow_revision": r["revision"],
+                "parent_write": r["from_write_id"],
+                "parent_revision": r["from_revision"],
+                "edit_reason": r["edit_reason"],
+                "baseline": baseline(db, r, report.get("baseline_run_id")),
+                "questions": [
+                    item["question"] for item in report.get("investigations", [])
+                ],
                 "at": s["at"],
                 "question": report.get("summary") or meta["evidence"],
                 "decision": meta["status"],
@@ -383,6 +498,20 @@ def entries(db, dataset):
             }
         )
 
+    for declined in db.execute(
+        "SELECT id, title, reason, decided_at FROM proposals WHERE dataset_id=? AND state='declined'",
+        (dataset,),
+    ):
+        items.append(
+            {
+                "kind": "declined",
+                "id": declined["id"],
+                "at": declined["decided_at"],
+                "question": declined["title"],
+                "reason": declined["reason"],
+                "runs": [],
+            }
+        )
     by_run = {
         r["id"]: item
         for item in items
@@ -394,4 +523,8 @@ def entries(db, dataset):
         item = by_run.get(note["run"]) or by_trial.get(note["trial"])
         if item:
             item.setdefault("findings", []).append(note)
-    return {"entries": sorted(items, key=lambda x: x["at"], reverse=True)}
+    return {
+        "entries": sorted(items, key=lambda x: x["at"], reverse=True),
+        "plans": list(_plans(db, dataset)),
+        "uses": list(_uses(db, dataset, regular)),
+    }

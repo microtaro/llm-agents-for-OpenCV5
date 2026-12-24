@@ -21,9 +21,10 @@ from .agent_chat import (
     last_answer,
     line,
     reopen_question,
+    repeated_choices,
     worker_lines,
 )
-from .agents import AGENTS, NOT_HERE_WORDS, workers
+from .agents import AGENTS, KEEP_WORDS, NOT_HERE_WORDS, workers
 from .codex_execution import selected_execution_settings
 from .costs import api_cost
 from .datasets import dataset_row, dataset_rows, task_ids
@@ -31,12 +32,12 @@ from .drafts import plan_at, plan_facts, plan_of
 from .errors import ApiError
 from .gallery import gallery
 from .handoff import handoff
-from .jobs import keep_said
+from .jobs import job_chat, keep_said
 from .notes import latest_notes
 from .object_types import check_show, show_schema, show_words
 from .plan_questions import question_schema, valued
 from .progress import progress
-from .proposals import list_proposals, made_boxes, waiting_boxes
+from .proposals import boxes_in_talk, list_proposals, made_boxes, retained_ids
 from .screen_words import LANGUAGE, words
 from .settings import read_settings
 from .turn_time import TurnBudget
@@ -51,6 +52,7 @@ RULES = (
     .replace("{lines}", LINES_WORDS)
     .replace("{language}", LANGUAGE)
     .replace("{not_here}", NOT_HERE_WORDS)
+    .replace("{keep}", KEEP_WORDS)
 )
 MAX_IMAGES = 200
 
@@ -97,6 +99,7 @@ def answer_schema(agent):
         ),
 
         "boxes": {"type": "array", "items": text},
+        "keep": {"type": "array", "items": text},
     }
     if worker.place == "dataset":
 
@@ -644,14 +647,31 @@ class Answers:
 
         db, place, agent = self.db, job["dataset_id"], job["agent"]
 
-        made = [b["id"] for b in made_boxes(db, job, agent) if b["state"] == "open"]
-        waiting = {r["id"] for r in waiting_boxes(db, place)}
-        pointed = [b for b in said.get("boxes") or [] if b in waiting and b not in made]
+        fresh = [b for b in made_boxes(db, job, agent) if b["state"] == "open"]
+        made = [b["id"] for b in fresh]
+        kept = []
+        if fresh and "question" not in ready:
+            kept = [
+                key
+                for key in retained_ids(db, fresh[0]["chat_id"], said.get("keep") or [])
+                if key not in made
+            ]
+        decisions = [*kept, *made]
+        waiting = {r["id"] for r in boxes_in_talk(db, place, agent)}
+        pointed = [
+            key
+            for key in said.get("boxes") or []
+            if isinstance(key, str) and key in waiting and key not in decisions
+        ]
+        if pointed and not made and "question" not in ready:
+            decisions = repeated_choices(db, job_chat(db, job), pointed)
         data = {
             **({"show": ready["show"]} if "show" in ready else {}),
             **({"flow_change": ready["flow_change"]} if "flow_change" in ready else {}),
-            "proposal_ids": [*made, *dict.fromkeys(pointed)],
+            "proposal_ids": list(dict.fromkeys([*decisions, *pointed])),
+            **({"decision_ids": decisions} if decisions or pointed else {}),
         }
+        extra = {**extra, "proposes": made, "keep": kept}
         data |= self._flow_progress(job)
         if "resume_step" in ready:
             data["resume_step"] = ready["resume_step"]

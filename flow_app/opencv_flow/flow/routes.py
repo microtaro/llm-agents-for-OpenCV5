@@ -727,13 +727,17 @@ def compare_all(dataset_id: str, run_id: str, request: Request):
 
 @router.post(operations.SELECT.path)
 def select_run(
-    dataset_id: str, run_id: str, body: operations.SelectIn, request: Request
+    dataset_id: str,
+    run_id: str,
+    body: operations.SelectIn,
+    request: Request,
+    chat: int | None = None,
 ):
     operations.person_only(request)
     from agent_app.decisions import by_of
 
     return experiments.select(
-        _db(request), dataset_id, run_id, body.in_use, by_of(request)
+        _db(request), dataset_id, run_id, body.in_use, by_of(request), chat
     )
 
 class LookIn(Model):

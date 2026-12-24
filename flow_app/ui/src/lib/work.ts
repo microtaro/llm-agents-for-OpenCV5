@@ -49,6 +49,7 @@ export function noteText(event: Pick<AgentEvent, "data" | "text">): string {
   const data = event.data ?? {};
   const note = textOf(data.note) || event.text;
 
+  if (note === "flow_selected") return t("out.selectedVersion", { n: Number(data.revision) });
   const images = imagesText(
     note === "run_ended" ? data.images : (data.outcome as Record<string, unknown> | null)?.images,
   );

@@ -2,6 +2,16 @@
 
 [日本語](CHANGELOG.ja.md) · [English README](README.md)
 
+## 0.1.3 (2026-12-24)
+
+- A number in chat now answers the most recent pending question or proposal in that conversation. A question on the same line takes priority.
+- For one proposal, enter 1 to apply it or 2 to decline. For multiple proposals, choose one by number, apply all or decline all. Numbers stay fixed after you decide one item. Group actions only affect pending items. Numbers and buttons use the same edited values and deletion confirmations.
+- Fixed an error running custom Python functions on Windows that prevented all three bundled examples from loading on first start. An update retries the import on Windows if no dataset has ever been created.
+- If a conversation fails to load, chat pauses sending and offers a retry. Questions in deleted chats no longer count as pending. Each conversation keeps its own draft.
+- Fixed a header that covered the region controls. Marked regions and correction instructions survive tab changes. Arrow keys no longer switch images while regions are marked.
+- History lets you review plan changes, reports and decisions, including declined proposals. Chat records the flow version you choose. If you navigate away while waiting for an answer, the app keeps your new view open.
+- Chat links with image coordinates highlight the region. The flow view distinguishes saved stages from stages grouped by AI for an explanation.
+
 ## 0.1.2 (2026-12-23)
 
 - Choose Claude Opus 5.6 or Claude Sonnet 5.6 and a reasoning effort under **Settings → Chat model**. The next message in each chat uses the saved choice. Opus 5.5 remains the default.

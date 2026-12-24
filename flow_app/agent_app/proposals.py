@@ -109,6 +109,10 @@ def every_waiting_box(db):
     """The boxes waiting at every place."""
     return [r for r in db.execute("SELECT * FROM proposals") if is_waiting(r)]
 
+def boxes_in_talk(db, dataset_id, agent):
+    if dataset_id is not None:
+        return waiting_boxes(db, dataset_id)
+    return [r for r in every_waiting_box(db) if r["agent"] == agent]
 def unseen_trouble(db, dataset_id):
     """The boxes of a place that failed and the person has not seen: its trouble."""
     return [r for r in _place_boxes(db, dataset_id) if is_trouble(r)]
@@ -134,7 +138,7 @@ def made_boxes(db, job, agent):
     why one was withdrawn."""
     return db.execute(
         "SELECT * FROM proposals WHERE from_event_id=? AND created_at>=? AND agent=?"
-        " ORDER BY created_at",
+        " ORDER BY created_at, rowid",
         (job["request_event_id"], job["started_at"], agent),
     )
 
@@ -226,6 +230,24 @@ def make(
     note_made(db, made)
     return made
 
+def retained_ids(db, chat_id, keep):
+    wanted = {key for key in keep if isinstance(key, str)}
+    return [
+        row["id"]
+        for row in db.execute(
+            "SELECT * FROM proposals WHERE chat_id=? AND from_event_id IS NOT NULL AND state='open' ORDER BY created_at,rowid",
+            (chat_id,),
+        )
+        if row["id"] in wanted and is_waiting(row)
+    ]
+def withdraw_passed(db, chat_id, keep):
+    for row in db.execute(
+        "SELECT * FROM proposals WHERE chat_id=? AND from_event_id IS NOT NULL"
+        " ORDER BY created_at",
+        (chat_id,),
+    ):
+        if is_waiting(row) and row["id"] not in keep:
+            _withdraw(db, row, {"kind": "passed"}, actors.SERVER)
 def _chat(db, dataset_id, agent, from_event_id):
 
     place = dataset_id if AGENTS[agent].place == "dataset" else None

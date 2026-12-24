@@ -10,7 +10,7 @@ import { t, when } from "@/i18n";
 import { formatBytes } from "@/lib/bytes";
 import { calledName } from "@/lib/library";
 import { homeOf } from "@/lib/home";
-import { formatRoute, go } from "@/lib/route";
+import { formatRoute, go, parseRoute, visitFlowPage } from "@/lib/route";
 import { errorText } from "@/lib/errorText";
 import { turnBoxOf } from "@/lib/talk";
 import { useApi } from "@/lib/useApi";
@@ -351,7 +351,25 @@ function FlowLine({
     "relative z-10 inline-flex items-center whitespace-nowrap rounded-md border border-action px-3 py-1 text-body font-medium";
   const primary = "bg-action text-white hover:bg-action-hover";
   const secondary = "text-action hover:bg-selected";
-  const open = () => enterToTalk(datasetId);
+  const open = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey || event.button !== 0)
+      return;
+    enterToTalk(datasetId);
+    const target = parseRoute(event.currentTarget.hash);
+    if (target.screen === "flow" && target.result) {
+      event.preventDefault();
+      visitFlowPage(target);
+    }
+  };
+  const distinct = (name: string) => {
+    const full = word(name);
+    if (!outputs.some((o) => o !== name && word(o).slice(0, 6) === full.slice(0, 6))) return full;
+    const detail = full
+      .normalize("NFKC")
+      .match(/[=:]([^,\u3001\])]+)/)?.[1]
+      ?.trim();
+    return detail ? detail + " · " + full : full;
+  };
   const ready = run?.state === "done";
   const outputs = run?.outputs ?? [];
   return (
@@ -367,7 +385,7 @@ function FlowLine({
               href={formatRoute({ ...result, output })}
               onClick={open}
             >
-              {word(output)}
+              {distinct(output)}
             </a>
           ))}
           {outputs.length > 4 && (

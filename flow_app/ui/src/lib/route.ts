@@ -95,6 +95,7 @@ export type Route =
       sides?: { before: string; after: string } | null;
 
       finding?: string | null;
+      xywh?: [number, number, number, number];
     };
 
 export type PlanRef = { write: number } | { revision: number } | { blank: true };
@@ -194,10 +195,15 @@ export function parseRoute(hash: string): Route {
       recordId: null,
     };
   if (parts[0] === "d" && parts[1]) {
-    if (parts[2] === "flow" || parts[2] === "results" || parts[2] === "gallery") {
+    if (
+      parts[2] === "flow" ||
+      parts[2] === "results" ||
+      parts[2] === "history" ||
+      parts[2] === "gallery"
+    ) {
       const version = params.get("version");
       const research = params.get("research");
-      const tab = params.get("tab");
+      const tab = parts[2] === "history" ? "history" : params.get("tab");
       const page = parts[2] === "flow" ? readFlowPage(params) : undefined;
       const assessment = Number(params.get("assessment"));
       const revision = Number(version);
@@ -208,9 +214,12 @@ export function parseRoute(hash: string): Route {
         reference = params.get("reference");
       return {
         screen: "flow",
-        ...(parts[2] === "results" ? { results: true as const } : {}),
+        ...(parts[2] === "results" || parts[2] === "history" ? { results: true as const } : {}),
         ...(page ? { page } : {}),
-        ...(parts[2] !== "results" && Number.isSafeInteger(line) && line > 0
+        ...(parts[2] !== "results" &&
+        parts[2] !== "history" &&
+        Number.isSafeInteger(line) &&
+        line > 0
           ? {
               reply: {
                 line,
@@ -328,7 +337,16 @@ export function parseRoute(hash: string): Route {
       blank: params.get("blank"),
     });
     if (parts[2] === "i" && parts[3]) {
+      const box = params.get("xywh")?.split(",") ?? [];
+      const xywh =
+        box.length === 4 &&
+        box.every((v) => /^\d{1,9}$/.test(v)) &&
+        Number(box[2]) > 0 &&
+        Number(box[3]) > 0
+          ? (box.map(Number) as [number, number, number, number])
+          : null;
       return {
+        ...(xywh ? { xywh } : {}),
         screen: "loupe",
         datasetId: parts[1],
         imageId: parts[3],
@@ -389,7 +407,8 @@ export function formatRoute(route: Route): string {
     }
     if ((route.results || route.gallery) && route.report && route.assessment)
       query.set("assessment", String(route.assessment));
-    if ((route.results || route.gallery) && route.tab) query.set("tab", route.tab);
+    const historyPage = route.results && route.tab === "history" && !route.result;
+    if (!historyPage && (route.results || route.gallery) && route.tab) query.set("tab", route.tab);
     if ((route.results || route.gallery) && route.latestOutput != null)
       query.set("latestOutput", route.latestOutput);
     if ((route.research === "study" || route.results || route.gallery) && route.comparison) {
@@ -412,7 +431,7 @@ export function formatRoute(route: Route): string {
     if (route.item != null) query.set("item", String(route.item));
     if (route.stepRef) query.set("stepRef", route.stepRef);
     const text = query.toString();
-    return `#/d/${encodeURIComponent(route.datasetId)}/${route.results ? "results" : route.gallery ? "gallery" : "flow"}${text ? `?${text}` : ""}`;
+    return `#/d/${encodeURIComponent(route.datasetId)}/${historyPage ? "history" : route.results ? "results" : route.gallery ? "gallery" : "flow"}${text ? `?${text}` : ""}`;
   }
   if (route.screen === "objects") {
     const query = new URLSearchParams(whereQuery(route.where));
@@ -436,6 +455,7 @@ export function formatRoute(route: Route): string {
     query.set("before", route.sides.before);
     query.set("after", route.sides.after);
   }
+  if (route.screen === "loupe" && route.xywh) query.set("xywh", route.xywh.join(","));
   if (route.screen === "loupe" && route.finding) query.set("finding", route.finding);
   for (const [key, value] of new URLSearchParams(planQuery(route.plan))) query.set(key, value);
   const base = `#/d/${encodeURIComponent(route.datasetId)}`;
@@ -510,6 +530,16 @@ export function visitFlowPage(next: FlowRoute, from?: FlowRoute) {
   if (origin !== target) changeHash("pushState", target, { flowVisit: { origin, target } });
 }
 
+export function outsideFlowOrigin(route: FlowRoute, state: unknown) {
+  const visit = (state as { flowVisit?: { origin?: unknown; target?: unknown } } | null)?.flowVisit;
+  if (typeof visit?.origin !== "string" || visit.target !== formatRoute(route)) return;
+  const from = parseRoute(visit.origin);
+  if (
+    from.screen === "library" ||
+    (from.screen === "gallery" && from.datasetId === route.datasetId)
+  )
+    return from;
+}
 export function flowOrigin(route: FlowRoute, state: unknown) {
   const saved = (state as { flowVisit?: { origin?: unknown; target?: unknown } } | null)?.flowVisit;
   if (typeof saved?.origin !== "string" || saved.target !== formatRoute(route)) return;
@@ -522,13 +552,14 @@ export function leaveFlowPage(route: FlowRoute, fallback: FlowRoute) {
   else goReplacing(fallback);
 }
 
-export function visitPlan(from: FlowRoute) {
+export function visitPlan(from: FlowRoute, plan?: PlanRef) {
   const origin = pinOrigin(from);
   const state = window.history.state;
   const parent = flowOrigin(from, state) ?? studyVisit(from, state)?.from;
   const target = formatRoute({
     screen: "gallery",
     datasetId: from.datasetId,
+    plan,
     stage: "instruction",
     recordId: null,
   });
@@ -553,12 +584,12 @@ export function selectPlanVersion(datasetId: string, plan: PlanRef | null) {
 
 export function datasetPage(route: FlowRoute) {
   if (route.gallery) return "annotate";
-  if (route.results || route.result || route.research === "study" || route.research === "progress")
-    return "results";
+  if ((route.results && route.tab === "history") || route.research === "progress") return "history";
+  if (route.results || route.result || route.research === "study") return "results";
   return "flow";
 }
 
-export function openFromPlan(datasetId: string, page: "flow" | "results" | "annotate") {
+export function openFromPlan(datasetId: string, page: ReturnType<typeof datasetPage>) {
   const visit = window.history.state?.planVisit;
   if (visit?.target !== window.location.hash || typeof visit.origin !== "string") return false;
   const from = parseRoute(visit.origin);
@@ -584,7 +615,8 @@ export function openFromPlan(datasetId: string, page: "flow" | "results" | "anno
     logicPath,
     priorLogicPath,
     reply,
-    results: page === "results" || undefined,
+    results: page === "results" || page === "history" || undefined,
+    tab: page === "history" ? "history" : undefined,
     gallery: page === "annotate" || undefined,
   });
   return true;

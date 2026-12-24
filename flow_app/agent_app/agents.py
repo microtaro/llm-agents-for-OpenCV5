@@ -18,6 +18,17 @@ NOT_HERE_WORDS = (
     " two requests the person can make of you here, as they would write them. Do not answer it,"
     " even when you could."
 )
+KEEP_WORDS = (
+    "What waits in this chat is what your answer asks or proposes last. When it asks a"
+    " question, the server withdraws the proposals made before in this chat that still wait"
+    " (the person asks again for one they want). When it makes a new proposal, it withdraws"
+    " them except the ids you give in keep: give every one the person still wants (asked for"
+    " one thing after another without deciding, make A, then make B too, they want them all),"
+    " and leave out one they turned from and one your new proposal takes the place of. keep is"
+    " [] with a question, or when none waits. Kept proposals appear before your new ones."
+    " Never execute a pending decision based on chat text, even a request to do both."
+    " Direct the person to the displayed numbers or buttons. Do not assign numbers yourself."
+)
 
 TOOLS = tuple(
     name for name, tool in GENERAL.items() if tool.kind in ("read", "write", "propose")

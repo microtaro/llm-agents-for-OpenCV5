@@ -46,7 +46,6 @@ export function DeleteDialog({
       title={one ? t("dataset.delete") : t("dataset.delete.many", { count: datasets.length })}
       footer={
         <>
-          <Button onClick={onClose}>{t("common.cancel")}</Button>
           <Button
             variant="destructive"
             disabled={!seen || seen.active_run || busy}
@@ -75,6 +74,9 @@ export function DeleteDialog({
             }}
           >
             {one ? t("dataset.delete") : t("dataset.delete.many", { count: datasets.length })}
+          </Button>
+          <Button autoFocus onClick={onClose}>
+            {t("common.cancel")}
           </Button>
         </>
       }

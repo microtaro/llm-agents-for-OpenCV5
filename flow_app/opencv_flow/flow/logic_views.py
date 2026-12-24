@@ -324,6 +324,51 @@ def material(db, dataset, write, revision, run, language):
     fingerprint = hashlib.sha256(encoded(identity).encode()).hexdigest()
     return (dataset, source, fingerprint), row, (plan, initial or "", goals), wanted
 
+def _layout_key(flow, context, language):
+    def shape(value):
+        if type(value) in (int, float):
+            return ["number"]
+        if isinstance(value, list):
+            return ["array", *map(shape, value)]
+        if isinstance(value, dict):
+            return {k: shape(v) for k, v in value.items()}
+        return value
+    steps = [
+        {**step, "args": shape(step.get("args", {}))} for step in flow.get("steps", [])
+    ]
+    data = [language, context, {**flow, "steps": steps}]
+    return hashlib.sha256(encoded(data).encode()).hexdigest()
+def _previous_layout(db, dataset, layout, refs):
+    previous = db.one(
+        """SELECT view_json FROM flow_logic_views WHERE dataset_id=?
+        AND json_extract(view_json, '$._layout')=? ORDER BY created_at DESC LIMIT 1""",
+        (dataset, layout),
+    )
+    if not previous:
+        return []
+    ids = {ref: i for i, ref in enumerate(refs, 1)}
+    groups = json.loads(previous[0])["groups"]
+    return [
+        {
+            "members": [ids[ref] for ref in group["members"]],
+            **({} if re.search(r"\d", group["title"]) else {"title": group["title"]}),
+        }
+        for group in groups
+    ]
+def _retain_layout(prepared, response, layout):
+    fresh = {tuple(sorted(g["members"])): g for g in response["groups"]}
+    changed = list(fresh) != [tuple(g["members"]) for g in layout]
+    calls = prepared[0]["calls"]
+    groups = []
+    for fixed in layout:
+        members = fixed["members"]
+        names = " → ".join(calls[i - 1]["fn"] for i in members)
+        group = fresh.get(tuple(members), {"title": names, "method": names})
+        groups.append({**group, **fixed})
+    response["groups"] = groups
+    if changed:
+        for goal in response["goals"]:
+            goal["steps"] = []
 class LogicViews:
     """One tool-free pass per program, plan and language, across all images and goals."""
 
@@ -349,7 +394,9 @@ class LogicViews:
             key,
         )
         if cached:
-            return {"state": "ready", **json.loads(cached[0])}
+            saved = json.loads(cached[0])
+            saved.pop("_layout", None)
+            return {"state": "ready", **saved}
         if write and db.one(
             "SELECT 1 FROM jobs WHERE id=? AND state IN ('queued','running')",
             (row["job_id"],),
@@ -373,11 +420,14 @@ class LogicViews:
 
         try:
             async with self.slot:
-                prepared = await asyncio.to_thread(
-                    prepare, json.loads(row["flow_json"]), *context
-                )
+                flow = json.loads(row["flow_json"])
+                prepared = await asyncio.to_thread(prepare, flow, *context)
                 if not prepared:
                     return None
+                layout = _layout_key(flow, context, language)
+                fixed = _previous_layout(self.db, key[0], layout, prepared[1])
+                if fixed:
+                    prepared[0]["fixed_groups"] = fixed
                 if wanted:
                     prepared[0]["display_fields"] = [
                         {"id": n, "text": text} for n, text in enumerate(wanted, 1)
@@ -387,6 +437,11 @@ class LogicViews:
                     + ("English" if language == "en" else "Japanese")
                     + ".\n"
                     + (ENGLISH_FIELDS if wanted else "")
+                    + (
+                        "Preserve fixed_groups in order with the same members and supplied titles. Refresh methods and steps using current values.\n"
+                        if fixed
+                        else ""
+                    )
                     + encoded(prepared[0])
                 )
                 settings = await worker_settings(self.db)
@@ -394,6 +449,8 @@ class LogicViews:
                 response = await display_model.generate(
                     settings, prompt, ENGLISH_SCHEMA if wanted else SCHEMA, timeout=240
                 )
+                if fixed:
+                    _retain_layout(prepared, response, fixed)
                 view = validate(prepared, response)
                 if wanted:
                     view["english"] = display_words.translations(
@@ -406,7 +463,13 @@ class LogicViews:
                         """INSERT OR IGNORE INTO flow_logic_views
                         (dataset_id,source,fingerprint,view_json,model,elapsed_ms,created_at)
                         VALUES (?,?,?,?,?,?,?)""",
-                        (*key, encoded(view), settings["model"], elapsed, now()),
+                        (
+                            *key,
+                            encoded({**view, "_layout": layout}),
+                            settings["model"],
+                            elapsed,
+                            now(),
+                        ),
                     )
                 self.retry_after.pop(key, None)
                 return view

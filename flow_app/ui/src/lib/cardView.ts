@@ -1,11 +1,7 @@
-export function typedChoice(text: string): 1 | 2 | null {
-
-  const [one, two, stop, wideStop, ban] = [0xff11, 0xff12, 0x3002, 0xff0e, 0x756a].map((c) =>
-    String.fromCharCode(c),
+export function typedNumber(text: string): number | null {
+  const [stop, ban] = [0x3002, 0x756a].map((c) => String.fromCharCode(c));
+  const found = new RegExp(`^\\s*([1-9]\\d*)\\s*[.${stop}${ban}]?\\s*$`).exec(
+    text.normalize("NFKC"),
   );
-  const found = new RegExp(`^\\s*([12${one}${two}])\\s*[.${stop}${wideStop}${ban}]?\\s*$`).exec(
-    text,
-  );
-  if (!found) return null;
-  return found[1] === "1" || found[1] === one ? 1 : 2;
+  return found && Number.isSafeInteger(Number(found[1])) ? Number(found[1]) : null;
 }

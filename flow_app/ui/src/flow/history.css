@@ -1,0 +1,130 @@
+.trail {
+  line-height: 1.55;
+}
+.trail-event,
+.trail-group,
+.trail > .work-item {
+  border-bottom: 1px solid var(--line);
+  background: var(--sheet);
+}
+.trail-event > summary,
+.trail-group > summary,
+.trail-editor > div {
+  padding: 12px 14px;
+}
+.trail-event > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  cursor: pointer;
+}
+.trail-event > summary:hover,
+.trail-group > summary:hover {
+  background: var(--hover);
+}
+.trail-event > summary > svg {
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 3px;
+  color: var(--muted);
+}
+.trail-event[open] > summary > svg {
+  transform: rotate(90deg);
+}
+.trail-meta,
+.trail-event time {
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+.trail-event time {
+  flex: 0 0 8em;
+}
+.trail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+.trail-meta b,
+.trail-body p b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.trail-event[data-kind="report"] > summary .trail-meta b {
+  color: var(--action);
+}
+.trail-title,
+.trail-remains {
+  margin-top: 3px;
+  white-space: pre-line;
+}
+.trail-title {
+  font-weight: 550;
+}
+.trail-event:not([open]) .trail-title,
+.trail-event:not([open]) .trail-remains,
+.trail-group:not([open]) > summary .trail-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.trail-remains {
+  color: var(--processing-ink);
+  font-size: var(--text-small);
+}
+.trail-event:not([open]) .trail-remains {
+  -webkit-line-clamp: 1;
+}
+.trail-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  padding: 0 16px 12px calc(50px + 8 * var(--text-small));
+  justify-items: start;
+}
+.trail-body p {
+  margin: 0;
+  white-space: pre-line;
+}
+.trail-body p b {
+  margin-right: 1em;
+}
+.trail-body .review-link {
+  min-height: 34px;
+}
+.trail-group {
+  border-left: 3px solid var(--action);
+}
+.trail-group > summary {
+  cursor: pointer;
+  background: var(--selected);
+}
+.trail-editor > div {
+  border-top: 1px solid var(--line);
+}
+.trail-editor input[type="text"] {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 6px;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  background: var(--sheet);
+}
+@container (width < 42rem) {
+  .trail-event > summary {
+    display: grid;
+    gap: 0 6px;
+    grid-template-columns: 16px minmax(0, 1fr);
+    padding-inline: 8px;
+  }
+  .trail-event > summary > div {
+    grid-column: 2;
+  }
+  .trail-body {
+    padding-left: 30px;
+  }
+}

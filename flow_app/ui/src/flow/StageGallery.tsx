@@ -1,3 +1,4 @@
+import { measurementLabel } from "./outcomes";
 import { useState, useMemo, useLayoutEffect, useRef } from "react";
 import { imageGroups, galleryPage, wideOutput } from "./galleryView";
 import { ChevronLeft, ChevronRight, FolderOpen, ArrowRight } from "lucide-react";
@@ -401,7 +402,10 @@ export function StageGallery({
                         />
                       ) : (
                         <strong className="max-w-full break-all px-2 text-3xl tabular-nums">
-                          {outputValueLabel(item)}
+                          {measurementLabel(
+                            item,
+                            named ? data?.value_specs?.[named]?.info : undefined,
+                          ) ?? outputValueLabel(item)}
                         </strong>
                       )
                     ) : (

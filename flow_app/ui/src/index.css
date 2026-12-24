@@ -230,7 +230,12 @@ path[data-flow-chosen] {
   padding-inline: 1rem;
   font-size: calc(18rem / 14);
 }
-@container dataset (width < 30rem) {
+@container dataset (width < 38rem) {
+  .dataset-pages {
+    gap: 2px;
+    padding-inline: 5px;
+    overflow-x: auto;
+  }
   .dataset-location:has(> select) > div {
     max-width: 60%;
   }

@@ -13,11 +13,12 @@ import type { AgentInfo, AgentKey, TurnPlace, Turns } from "@/api/types";
 import { Confirm } from "@/components/ui/dialog";
 import { t } from "@/i18n";
 import { errorText } from "@/lib/errorText";
-import { WORKERS } from "@/lib/home";
+import { go } from "@/lib/route";
+import { homeOf, WORKERS } from "@/lib/home";
 import { hasNew, marksOf } from "@/lib/talk";
 import { countOf, placesOf } from "@/lib/turns";
 import { queryClient, useApi } from "@/lib/useApi";
-import { placeKey, useSeenLines, useSideLayout } from "@/lib/viewState";
+import { toLineOfBox, placeKey, useSeenLines, useSideLayout } from "@/lib/viewState";
 
 export function WorkerTabs({
   current,
@@ -180,6 +181,28 @@ export function WorkerTabs({
               <span className="text-muted-foreground">
                 {t("turns.place", { boxes: p.boxes, questions: p.questions, trouble: p.trouble })}
               </span>
+              {p.links?.map((link) => (
+                <button
+                  type="button"
+                  key={link.box ?? link.line}
+                  className="col-span-2 truncate text-left text-action underline"
+                  title={link.title}
+                  onClick={() => {
+                    toLineOfBox({
+                      id: link.box ?? "",
+                      dataset_id: p.dataset_id,
+                      agent: link.agent,
+                      chat_id: link.chat,
+                      line: link.line,
+                    });
+                    setClearing(null);
+                    if (folded) onUnfold();
+                    go(homeOf(link.agent, p.dataset_id ?? ""));
+                  }}
+                >
+                  {link.title}
+                </button>
+              ))}
             </li>
           ))}
         </ul>

@@ -469,6 +469,7 @@ def check_show(db, dataset_id, show):
 
     kind = show.get("type")
     where = pairs(show.get("where"))
+    region = where.pop("xywh", None) if kind == "image" else None
     object_id = show.get("id") or None
 
     if (
@@ -501,6 +502,23 @@ def check_show(db, dataset_id, show):
         "title": (show.get("title") or "")[:80],
     }
 
+    if region is not None:
+        size = found["items"][0]["image"] if one else None
+        values = (
+            [s.strip() for s in region.split(",")] if isinstance(region, str) else []
+        )
+        if (
+            not size
+            or len(values) != 4
+            or any(len(v) > 9 or not v.isdecimal() for v in values)
+        ):
+            raise ApiError(
+                422, "show_region", "Use x,y,width,height in pixels on one image"
+            )
+        x, y, w, h = map(int, values)
+        if not w or not h or x + w > size["width"] or y + h > size["height"]:
+            raise ApiError(422, "show_region", "The region must be inside the image")
+        checked["xywh"] = [x, y, w, h]
     if project := TYPES[kind].show:
         checked.update(project(found))
     elif one and kind == "image":

@@ -1,3 +1,4 @@
+import { useFlowDraft } from "@/lib/chatDraft";
 import { PictureZoom } from "@/components/PictureZoom";
 import { operationText, useExampleText } from "@/i18n/exampleText";
 import { useState } from "react";
@@ -7,7 +8,6 @@ import { imageUrl, thumbnailUrl } from "@/api/client";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { has, t } from "@/i18n";
-import { placeKey, useAskDrafts } from "@/lib/viewState";
 import { useOpenTalk } from "@/screens/AgentShell";
 import { said } from "./flowChanges";
 import type { FlowNotice, SectionCheck } from "./flowData";
@@ -81,7 +81,7 @@ function Condition({ check: c }: { check: SectionCheck }) {
 export function RunChecks({ source, section }: { source: CheckSource; section?: string }) {
   const word = useExampleText();
   const [choice, setChoice] = useState<string>();
-  const [drafts, write] = useAskDrafts(placeKey(source.dataset));
+  const [draftText, write] = useFlowDraft(source.dataset);
   const talk = useOpenTalk();
   const relevant = source.notices?.filter((n) => !section || n.section === section) ?? [];
   const ids = new Set(relevant.map((n) => n.image_id));
@@ -96,7 +96,7 @@ export function RunChecks({ source, section }: { source: CheckSource; section?: 
         name: image.name,
         parts: here.map((n) => word(n.name)).join(" / "),
       });
-      write("steward", [drafts.steward, prompt].filter(Boolean).join("\n"));
+      write([draftText, prompt].filter(Boolean).join("\n"));
     }
     setChoice(undefined);
     source.onResult(image.image_id);

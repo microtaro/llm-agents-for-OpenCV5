@@ -189,7 +189,7 @@ export function runName(r: RunOption) {
         : t("out.tried")
       : r.revision
         ? t("out.version", { n: r.revision })
-        : t("out.write", { n: r.write_id ?? "–" });
+        : t("out.writeId", { n: r.write_id ?? "–" });
   const record = r.record_number == null ? "" : t("report.record", { n: r.record_number }) + " · ";
   return (
     record + name + " · " + when(r.started_at) + " · " + t("common.images", { count: r.images })

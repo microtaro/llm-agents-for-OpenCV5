@@ -34,6 +34,7 @@ import {
 import { objectsOf, textOf } from "./values";
 
 export interface LookingAt {
+  view?: "gallery" | "flow" | "report" | "history" | "output";
   dataset_id?: string;
   step?: string;
   flow?: {
@@ -280,6 +281,58 @@ function kept(preview: Record<string, unknown>): [string, Record<string, number>
   return count ? [["band.after.kept", { count }]] : [];
 }
 
+export const openQuestion = (lines: AgentEvent[]): AgentEvent | undefined =>
+  lines.filter((e) => e.kind === "question" && !e.closed_at).at(-1);
+export function decisionIds(line: AgentEvent) {
+  const ids = line.data?.decision_ids ?? line.data?.proposal_ids;
+  return Array.isArray(ids)
+    ? [...new Set(ids.filter((id): id is string => typeof id === "string"))]
+    : [];
+}
+export function answeredIn(lines: AgentEvent[]) {
+  const owners = new Map<string, number>();
+  const question = openQuestion(lines);
+  for (const line of lines) {
+    const ids = decisionIds(line);
+    if (
+      question &&
+      line.id > question.id &&
+      ids.every((id) => (owners.get(id) ?? Infinity) <= question.id)
+    )
+      continue;
+    if (Array.isArray(line.data?.decision_ids) || ids.some((id) => !owners.has(id)))
+      for (const id of ids) owners.set(id, line.id);
+  }
+  return owners;
+}
+export function numbered(
+  lines: AgentEvent[],
+  waiting: Proposal[],
+  lineOf: Map<string, number>,
+): { question?: AgentEvent; line?: number } {
+  const question = openQuestion(lines);
+  const line = waiting.reduce((latest, box) => Math.max(latest, lineOf.get(box.id) ?? 0), 0);
+  if (question && question.id >= line) return { question };
+  return line ? { line } : {};
+}
+export interface ProposalChoice {
+  what: "do" | "leave" | "all" | "none";
+  boxes: Proposal[];
+}
+export function choicesOf(boxes: Proposal[]): ProposalChoice[] {
+  if (!boxes.length) return [];
+  if (boxes.length === 1)
+    return [
+      { what: "do", boxes },
+      { what: "leave", boxes },
+    ];
+  const waiting = boxes.filter((b) => b.waiting);
+  return [
+    ...boxes.map((b): ProposalChoice => ({ what: "do", boxes: [b] })),
+    { what: "all", boxes: waiting },
+    { what: "none", boxes: waiting },
+  ];
+}
 export function withdrawnWhy(
   outcome: Record<string, unknown> | null | undefined,
 ): [string, Record<string, string>] {
@@ -292,6 +345,8 @@ export function withdrawnWhy(
     revision?: number;
   } | null;
   switch (cause?.kind) {
+    case "passed":
+      return ["withdrawn.cause.passed", {}];
     case "results":
       return [
         "withdrawn.cause.results",
@@ -428,6 +483,8 @@ export function showLinkWords(shown: Shown): string {
   const title = shown.title || t(`object.${shown.type}`);
   if (shown.type === "outcome") return title;
   if (shown.type === "run" && shown.id) return t("side.show.images", { title, count: shown.count });
+  if (shown.type === "image" && shown.image_id && !shown.xywh)
+    return t("side.show.fullImage", { title });
   if (shown.id) return t("side.show.one", { title });
   if (shown.type === "image" || shown.type === "result")
     return t("side.show.images", { title, count: shown.count });
@@ -451,6 +508,19 @@ export function rightWords(
   looking: LookingAt,
   word: (text: string) => string = (text) => text,
 ): string {
+  const view =
+    looking.view &&
+    t(
+      (
+        {
+          gallery: "apply.screen.annotate",
+          flow: "flow.screen",
+          report: "runs.screen",
+          history: "report.tab.history",
+          output: "out.title",
+        } as const
+      )[looking.view],
+    );
   if (looking.flow) {
     const f = looking.flow;
     if (f.study) {
@@ -469,7 +539,7 @@ export function rightWords(
     }
     return [
       f.correct ? t("out.correction") : "",
-      f.run ? t("out.title") : t("out.flow"),
+      view ?? (f.run ? t("out.title") : t("out.flow")),
       f.selection?.map((item) => word(item.name)).join(" / ") ??
         f.targets?.map((key) => word(key.replace(/^(result|input|section|edge):/, ""))).join(" / "),
       f.goal_output && word(f.goal_output),
@@ -486,6 +556,7 @@ export function rightWords(
       .filter(Boolean)
       .join(" · ");
   }
+  if (view) return [view, looking.image_name].filter(Boolean).join(" · ");
   const stage = looking.stage ? (stageOf(String(looking.stage)) ?? "production") : null;
   const place = looking.image_name
     ? t("side.looking.image", { image: looking.image_name })
@@ -687,7 +758,13 @@ export function rightOfShown(
         revision: record.revision,
       }),
     };
-  if (shown.id && image) return { loupe: imageLoupe(image, planOf(shown.where)) };
+  if (shown.id && image)
+    return {
+      loupe: {
+        ...imageLoupe(image, planOf(shown.where)),
+        ...(shown.xywh ? { xywh: shown.xywh } : {}),
+      },
+    };
 
   const shownBox = shown.type === "proposal" && shown.id ? boxOf(shown.id) : undefined;
   if (shownBox) return rightOfBox(shownBox);

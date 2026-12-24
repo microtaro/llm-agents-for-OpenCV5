@@ -21,13 +21,8 @@ def _shared():
 
 def _fields(flow, plan):
     """Only display fields. Never inspect source code, paths, input values or OCR data."""
-    for i, (name, ref) in enumerate((flow.get("results") or {}).items(), 1):
-        yield (
-            name,
-            f"Output {i} ({ref})"
-            if isinstance(ref, str) and re.fullmatch(r"@\d+", ref)
-            else f"Output {i}",
-        )
+    for name in flow.get("results") or {}:
+        yield name, name
     steps = flow.get("steps") or []
     names = {}
     for i, step in enumerate(steps, 1):
@@ -96,7 +91,9 @@ def labels(flow, plan, example=None):
             known[text] = match
         else:
             pending[text] = (
-                fallback if not JAPANESE.search(fallback) else "Saved description"
+                fallback
+                if fallback == text or not JAPANESE.search(fallback)
+                else "Saved description"
             )
     return {"known": known, "pending": pending}
 

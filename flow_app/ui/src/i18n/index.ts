@@ -78,7 +78,9 @@ export function when(iso: string | null | undefined): string {
   });
 }
 
-const references = (["report.record", "draft.against.version", "out.write"] as const).map((key) => {
+const references = (
+  ["report.record", "draft.against.version", "out.write", "out.writeId"] as const
+).map((key) => {
   const [prefix, field, suffix] = ja[key].split(/\{(\w+)\}/);
   const literal = (part: string) => part.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return {

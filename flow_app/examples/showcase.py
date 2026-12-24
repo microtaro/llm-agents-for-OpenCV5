@@ -63,7 +63,7 @@ def _install(db, key, sample):
 
 
 def take_in_samples(db):
-    if not (db.created and db.path == APP / "agent.db" and SAMPLES.is_dir()):
+    if not (db.path == APP / "agent.db" and SAMPLES.is_dir() and datasets.initial_samples_needed(db)):
         return
     store.tables(db)
     for key, sample in json.loads(CATALOG.read_bytes()).items():

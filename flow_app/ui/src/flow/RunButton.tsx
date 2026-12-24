@@ -70,7 +70,6 @@ export function RunButton({
         }}
         footer={
           <>
-            <Button onClick={close}>{t("reply.cancel")}</Button>
             <Button
               variant="primary"
               disabled={invalid}
@@ -82,6 +81,9 @@ export function RunButton({
               }}
             >
               {t("runs.begin")}
+            </Button>
+            <Button autoFocus onClick={close}>
+              {t("reply.cancel")}
             </Button>
           </>
         }

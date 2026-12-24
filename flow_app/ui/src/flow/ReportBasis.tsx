@@ -1,10 +1,8 @@
 import { useExampleText } from "@/i18n/exampleText";
-import { useState } from "react";
 import { t, when } from "@/i18n";
 import { parameterLabel } from "./flowRanges";
-import { useApi } from "@/lib/useApi";
 import { useReportSections } from "@/lib/viewState";
-import { recordLabel, type Evaluation, type Report } from "./report";
+import { recordLabel, type Evaluation } from "./report";
 import {
   measuredCounts,
   textCounts,
@@ -173,7 +171,7 @@ function Trial({
   );
 }
 
-function GoalDetails({ entry, select }: { entry: Activity; select: Open }) {
+export function GoalDetails({ entry, select }: { entry: Activity; select: Open }) {
   const word = useExampleText();
   const describe = (value: string) => (value === "now" ? t("work.originalMethod") : value);
   return (
@@ -343,30 +341,15 @@ export function ReportBasis({
   );
 }
 
-function Edition({ dataset, entry, select }: { dataset: string; entry: Activity; select: Open }) {
-  const run = entry.runs[0].id;
-  const data = useApi<Report>(
-    "/v1/datasets/" + dataset + "/flow/reports/" + encodeURIComponent(run),
-  );
-  const review = data.data?.reviews.find((r) => r.id === entry.id);
-  const first =
-    review?.report?.checks.find((c) => c.purpose === "target")?.output ??
-    review?.checked_outputs[0];
-  return (
-    <>
-      <button type="button" className="review-link" onClick={() => select(run, Number(entry.id))}>
-        {t("report.openOverview")}　{recordLabel(entry.runs[0].number)} ·{" "}
-        {t("work.edition", { n: entry.edition ?? 1 })}
-      </button>
-      {data.error && <p role="alert">{data.error.message}</p>}
-      {data.loading && <p role="status">{t("flow.loading")}</p>}
-      {review && first && <Measured facts={review.facts} output={first} />}
-      {review && <ReportBasis review={review} run={run} select={select} />}
-    </>
-  );
-}
-
-function Entry({ dataset, entry, select }: { dataset: string; entry: Activity; select: Open }) {
+export function WorkEntry({
+  dataset,
+  entry,
+  select,
+}: {
+  dataset: string;
+  entry: Activity;
+  select: Open;
+}) {
   const word = useExampleText();
   const expand = useReportSections(dataset)(entry.kind + entry.id);
   const label =
@@ -374,11 +357,7 @@ function Entry({ dataset, entry, select }: { dataset: string; entry: Activity; s
       ? t(`work.goal.${entry.decision ?? "open"}`)
       : entry.kind === "judgment"
         ? t(`work.judgment.${entry.decision}`)
-        : entry.kind === "report"
-          ? t("work.edition", { n: entry.edition ?? 1 }) +
-            " · " +
-            t(`study.status.${entry.decision}`)
-          : t(`work.${entry.kind}`);
+        : t(`work.${entry.kind}`);
   const runs = entry.runs.filter((r) => r.number != null).map((r) => r.number);
   return (
     <details className="work-item" data-work={entry.kind} {...expand}>
@@ -396,38 +375,9 @@ function Entry({ dataset, entry, select }: { dataset: string; entry: Activity; s
       </summary>
       {expand.open && (
         <div className="work-detail">
-          {entry.kind === "report" ? (
-            <>
-              {entry.reason && <p className="basis-attention">{word(entry.reason)}</p>}
-              <Edition dataset={dataset} entry={entry} select={select} />
-            </>
-          ) : (
-            <GoalDetails entry={entry} select={select} />
-          )}
+          <GoalDetails entry={entry} select={select} />
         </div>
       )}
     </details>
-  );
-}
-
-export function Development({ dataset, select }: { dataset: string; select: Open }) {
-  const data = useApi<{ entries: Activity[] }>("/v1/datasets/" + dataset + "/flow/development");
-  const [more, setMore] = useState(false);
-  if (data.error) return <p role="alert">{data.error.message}</p>;
-  if (!data.data || data.previous) return <p role="status">{t("flow.loading")}</p>;
-  const { entries } = data.data;
-  if (!entries.length) return null;
-  return (
-    <section className="work-log" data-development>
-      <h2>{t("work.title")}</h2>
-      {entries.slice(0, more ? undefined : 12).map((entry) => (
-        <Entry key={entry.kind + entry.id} dataset={dataset} entry={entry} select={select} />
-      ))}
-      {entries.length > 12 && (
-        <button className="review-link my-2" onClick={() => setMore(!more)}>
-          {t(more ? "runs.less" : "runs.more")}
-        </button>
-      )}
-    </section>
   );
 }

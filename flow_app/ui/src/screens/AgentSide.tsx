@@ -1,11 +1,10 @@
 import { useExampleText } from "@/i18n/exampleText";
 import type { AgentEvent, AgentKey, Progress, Proposal, Run, Shown } from "@/api/types";
-import { useRef } from "react";
 import { t } from "@/i18n";
 import { useApi } from "@/lib/useApi";
 import { homeOf, stageNow, workerAt } from "@/lib/home";
 import { usePlanSeen } from "@/lib/planParts";
-import { go, planQuery, useRoute, whereQuery } from "@/lib/route";
+import { visitFlowPage, go, planQuery, useRoute, whereQuery } from "@/lib/route";
 import {
   type LookingAt,
   onRight,
@@ -61,7 +60,6 @@ export function AgentSide({
   };
   const route = useRoute();
 
-  const flowShownFor = useRef<string | null>(null);
 
   const progress = useApi<Progress>(`${base}/progress`);
   const planNow = usePlanSeen(datasetId, null);
@@ -146,7 +144,7 @@ export function AgentSide({
       return;
     }
     if ("flow" in target) {
-      go({ screen: "flow", datasetId, ...target.flow });
+      visitFlowPage({ screen: "flow", datasetId, ...target.flow });
       return;
     }
     if (target.stage === "production") {
@@ -213,9 +211,7 @@ export function AgentSide({
 
     decided: (box) => toRight(rightOfBox(box)),
 
-    writingFlow: (jobId) => {
-      if (flowShownFor.current === jobId) return;
-      flowShownFor.current = jobId;
+    writingFlow: () => {
       if (route.screen !== "gallery" && route.screen !== "objects") return;
       toRight({ flow: { shown: `worker:${agent}`, imageId: null } });
     },
@@ -244,13 +240,7 @@ export function AgentSide({
           place={datasetId}
           agent={agent}
           looking={looking}
-          scope={
-            route.screen === "flow" &&
-            (route.results || route.research === "study" || route.research === "progress") &&
-            !route.result
-              ? t("runs.screen")
-              : rightWords(looking, word)
-          }
+          scope={rightWords(looking, word)}
           right={right}
         />
       )}

@@ -1,3 +1,4 @@
+import { useFlowDraft } from "@/lib/chatDraft";
 import { FunctionLibrary } from "./FunctionLibrary";
 import { useState } from "react";
 import { DropdownMenu } from "radix-ui";
@@ -7,7 +8,6 @@ import { thumbnailUrl } from "@/api/client";
 import { t } from "@/i18n";
 import { type FlowRoute, goReplacing, leaveFlowPage, visitFlowPage } from "@/lib/route";
 import { useApi } from "@/lib/useApi";
-import { placeKey, useAskDrafts } from "@/lib/viewState";
 import { useOpenTalk } from "@/screens/AgentShell";
 import { displayNumber } from "./preview";
 
@@ -819,16 +819,15 @@ export function FlowResearch({ datasetId, route }: { datasetId: string; route?: 
     else setExamples(undefined);
   }
   const [source, setSource] = useState("");
-  const [drafts, setDraft] = useAskDrafts(placeKey(datasetId));
+  const [draftText, setDraft] = useFlowDraft(datasetId);
   const talk = useOpenTalk();
   const base = `/v1/datasets/${datasetId}/flow`;
   const data = useApi<{ goals: Goal[] }>(open && choice === "goals" ? base + "/goals" : null);
   const goals = data.previous ? undefined : data.data?.goals;
   const page = choice ?? "past";
   function ask(prompt: string) {
-    const original = drafts.steward ?? "";
-    if (!original.includes(prompt))
-      setDraft("steward", [original, prompt].filter(Boolean).join("\n"));
+    const original = draftText;
+    if (!original.includes(prompt)) setDraft([original, prompt].filter(Boolean).join("\n"));
     close();
     talk();
   }

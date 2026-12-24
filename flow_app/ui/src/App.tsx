@@ -101,6 +101,7 @@ export function App() {
           among={route.among ?? false}
           sides={route.sides ?? null}
           finding={route.finding ?? null}
+          xywh={route.xywh}
         />
       )}
       <Toaster position="bottom-right" richColors closeButton theme={theme} />

@@ -1,3 +1,4 @@
+import type { PlanRef } from "@/lib/route";
 import { t } from "@/i18n";
 import type { Assessment } from "./flowStudy";
 import type { Evaluation } from "./report";
@@ -70,12 +71,21 @@ export interface WorkFinding {
 
 export interface Activity {
   id: number | string;
-  kind: "goal" | "report" | "way" | "range" | "run" | "draft" | "judgment";
+  kind: "goal" | "report" | "way" | "range" | "run" | "draft" | "judgment" | "declined";
   at: string;
   question: string | null;
   reason?: string | null;
   decision?: "adopt" | "hold" | "reject" | "verified" | "agree" | "disagree" | null;
   edition?: number;
+  plan?: PlanRef | null;
+  request?: string | null;
+  edit_reason?: string | null;
+  flow_revision?: number | null;
+  parent_revision?: number | null;
+  parent_write?: number | null;
+  baseline?: { id: string; number: number | null } | null;
+  questions?: string[];
+  decided_at?: string | null;
   runs: WorkRun[];
   trial_ids?: string[];
   comparisons?: {

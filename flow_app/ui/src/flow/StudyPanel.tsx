@@ -239,7 +239,7 @@ export function StudyProgress({ context, params }: { context: StudyView; params:
             .map((h) => (
               <div className="mt-2 border-t border-line pt-2" key={h.id}>
                 <b>
-                  {h.at.slice(0, 10)} · {t("out.write", { n: h.write })} ·{" "}
+                  {h.at.slice(0, 10)} · {t("out.writeId", { n: h.write })} ·{" "}
                   {t(`study.status.${h.status}`)}
                 </b>
                 <div>{h.evidence}</div>
@@ -542,7 +542,7 @@ function StudyPanel({
                   >
                     <span className="font-semibold">
                       {s.write_id
-                        ? t("out.write", { n: s.write_id })
+                        ? t("out.writeId", { n: s.write_id })
                         : s.revision
                           ? t("out.version", { n: s.revision })
                           : "—"}

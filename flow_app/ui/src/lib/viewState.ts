@@ -62,6 +62,20 @@ export function useStudyPictures(dataset: string, trial: string) {
     setTint: (value: boolean) => setTinted(value ? "1" : null),
   };
 }
+export function useHistoryList(dataset: string) {
+  const key = "opencv5.history.list." + dataset;
+  const [filter, saveFilter] = useStored(key + ".filter");
+  const [limit, saveLimit] = useStored(key + ".limit");
+  const [more, saveMore] = useStored(key + ".details");
+  return {
+    filter: filter === "report" || filter === "plan" || filter === "decision" ? filter : "all",
+    setFilter: (value: string) => saveFilter(value === "all" ? null : value),
+    limit: Math.max(12, Number(limit) || 0),
+    setLimit: (n: number) => saveLimit(n > 12 ? String(n) : null),
+    more: more === "1",
+    setMore: (value: boolean) => saveMore(value ? "1" : null),
+  } as const;
+}
 
 export function useReportSections(scope: string) {
   const [value, save] = useStored("agent-app.report." + scope);
@@ -311,6 +325,7 @@ export function toLineOfBox(box: {
   agent: AgentKey;
   dataset_id: string | null;
   chat_id?: number | null;
+  line?: number;
 }) {
   const place = talkPlaceOfBox(box);
   write(`agent-app.talk.${place}`, box.agent);
@@ -319,7 +334,7 @@ export function toLineOfBox(box: {
     const chats = JSON.parse(readStored(key) ?? "{}") as Record<string, number | null>;
     write(key, JSON.stringify({ ...chats, [box.agent]: box.chat_id }));
   }
-  write(`agent-app.line.${place}`, `box:${box.id}`);
+  write(`agent-app.line.${place}`, box.line ? String(box.line) : `box:${box.id}`);
 }
 
 export function useLineToShow(datasetId: string): [string | null, (id: string | null) => void] {
@@ -393,19 +408,29 @@ export function usePlanWriting(datasetId: string): [PlanWriting, (next: PlanWrit
   return [writing, (next) => set(JSON.stringify(next))];
 }
 
-export function useAskDrafts(
-  datasetId: string,
-): [Partial<Record<AgentKey, string>>, (agent: AgentKey, text: string) => void] {
-  const [value] = useStored(`agent-app.ask.${datasetId}`);
-  const drafts = value ? (JSON.parse(value) as Partial<Record<AgentKey, string>>) : {};
-  return [drafts, (agent, text) => setAskDraft(datasetId, agent, text)];
+export function useAskDraft(
+  place: string,
+  agent: AgentKey,
+  chat: number | null,
+): [string, (text: string) => void] {
+  const [value] = useStored(askKey(place));
+  const drafts = askDrafts(value);
+  const slot = chat === null ? agent : `${agent}:${chat}`;
+  const begun = chat === null ? undefined : drafts[agent];
+  useEffect(() => {
+    if (begun !== undefined) writeAsk(place, { [agent]: "", [slot]: begun });
+  }, [begun, place, agent, slot]);
+  return [begun ?? drafts[slot] ?? "", (text) => writeAsk(place, { [agent]: "", [slot]: text })];
 }
 
-export function setAskDraft(datasetId: string, agent: AgentKey, text: string) {
-  const key = `agent-app.ask.${datasetId}`;
-  const value = readStored(key);
-  const drafts = value ? (JSON.parse(value) as Partial<Record<AgentKey, string>>) : {};
-  if (text) drafts[agent] = text;
-  else delete drafts[agent];
-  write(key, Object.keys(drafts).length ? JSON.stringify(drafts) : null);
+export function setAskDraft(place: string, agent: AgentKey, text: string) {
+  writeAsk(place, { [agent]: text });
+}
+const askKey = (place: string) => `agent-app.ask.${place}`;
+const askDrafts = (value: string | null) =>
+  value ? (JSON.parse(value) as Record<string, string>) : {};
+function writeAsk(place: string, next: Record<string, string>) {
+  const drafts = { ...askDrafts(readStored(askKey(place))), ...next };
+  const kept = Object.entries(drafts).filter(([, text]) => text);
+  write(askKey(place), kept.length ? JSON.stringify(Object.fromEntries(kept)) : null);
 }

@@ -1,7 +1,7 @@
 import { MAX_REQUEST } from "@/flow/requestText";
 import { ChatAttachments, PinSummary, useChatPins } from "@/flow/FlowPins";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { t } from "@/i18n";
 
@@ -13,6 +13,11 @@ export function AskForm({
   text,
   onText,
   onSend,
+  correct,
+  setCorrect,
+  blockedAttachment,
+  removeAttachment,
+  disabled,
   flow,
 }: {
 
@@ -23,8 +28,12 @@ export function AskForm({
   onText: (next: string) => void;
   onSend: (words: string, correct?: boolean) => void;
   flow?: boolean;
+  disabled: boolean;
+  correct: boolean;
+  setCorrect: (on: boolean) => void;
+  blockedAttachment: boolean;
+  removeAttachment: () => void;
 }) {
-  const [correct, setCorrect] = useState(false);
   const pins = useChatPins();
   const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -62,9 +71,8 @@ export function AskForm({
   }, [text]);
   const over = Array.from(text.trim()).length - MAX_REQUEST;
   const send = () => {
-    if (text.trim() && over <= 0) {
+    if (!disabled && !blockedAttachment && text.trim() && over <= 0) {
       onSend(text.trim(), !!flow && !pins?.study && correct);
-      setCorrect(false);
     }
   };
   const scope = right ? t("side.scope", { agent: name, right }) : name;
@@ -81,6 +89,14 @@ export function AskForm({
           {scope}
         </span>
       </p>
+      {blockedAttachment && (
+        <p role="alert" className="m-0 text-small text-processing-ink">
+          {t("pin.otherScreen")}{" "}
+          <button type="button" className="text-action underline" onClick={removeAttachment}>
+            {t("pin.discardDraft")}
+          </button>
+        </p>
+      )}
       <ChatAttachments />
       <PinSummary
         write={(words) => {
@@ -112,6 +128,7 @@ export function AskForm({
       )}
       <div className="flex items-end gap-2">
         <textarea
+          readOnly={disabled}
           ref={field}
           data-ask
           value={text}
@@ -133,7 +150,11 @@ export function AskForm({
           }
           className="min-w-0 flex-1 resize-none overflow-y-auto rounded-md border border-line bg-sheet px-2.5 py-1.5 text-sm"
         />
-        <Button type="submit" variant="primary" disabled={!text.trim() || over > 0}>
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={disabled || blockedAttachment || !text.trim() || over > 0}
+        >
           {t("work.send")}
         </Button>
       </div>

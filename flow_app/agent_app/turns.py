@@ -17,6 +17,25 @@ def _place(db, dataset_id, name):
         "name": name,
         **{k: sum(c[k] for c in found) for k in ("boxes", "questions", "trouble")},
     }
+    if place["questions"] or place["trouble"] or place["boxes"]:
+        place["links"] = [
+            {
+                "agent": r["agent"],
+                "chat": r["chat_id"],
+                "line": r["id"],
+                "title": r["text"][:100],
+            }
+            for r in waiting_lines(db, dataset_id)
+        ] + [
+            {
+                "agent": r["agent"],
+                "chat": r["chat_id"],
+                "box": r["id"],
+                "title": r["title"],
+            }
+            for r in waiting_boxes(db, dataset_id)
+            if r["from_event_id"]
+        ]
     return {**place, "count": place["boxes"] + place["questions"] + place["trouble"]}
 
 def turns(db):

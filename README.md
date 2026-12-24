@@ -10,7 +10,7 @@
 
 **Case studies in Japanese**　[9 inspection examples](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-cases.html) · [Missing parts and scratches in a tray](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-tray-inspection.html)
 
-**Development preview v0.1.2** · [Changelog](CHANGELOG.md)　The layout and controls may change as development continues. Your version may look different from the recordings.
+**Development preview v0.1.3** · [Changelog](CHANGELOG.md)　The layout and controls may change as development continues. Your version may look different from the recordings.
 
 **Claude Opus 5.6 and Sonnet 5.6** · [Choose a chat model](https://microtaro.github.io/llm-agents-for-OpenCV5/guide.html#chat-model)
 

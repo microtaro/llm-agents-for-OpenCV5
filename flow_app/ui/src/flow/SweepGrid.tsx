@@ -261,7 +261,7 @@ function RecordedGrid({
           {sweep.revision
             ? t("out.version", { n: sweep.revision })
             : sweep.write_id
-              ? t("out.write", { n: sweep.write_id })
+              ? t("out.writeId", { n: sweep.write_id })
               : t("out.version", { n: sweep.flow ?? "—" })}
         </span>
         {partial && (

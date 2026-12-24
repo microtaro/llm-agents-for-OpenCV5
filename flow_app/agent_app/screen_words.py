@@ -143,7 +143,8 @@ TIMES = (
 WORKERS = (
     "The workers: 受付 / Guide (reception, the library's) and 担当 / Steward"
     " (steward, a dataset's); a worker is called by its name alone, no 係. A dataset's screens,"
-    " chosen at the top right (画面 / Screen): 計画 / Plan (instruction), フロー / Flow, 報告 / Report and"
+    " chosen across the top: 計画 / Plan (instruction), フロー / Flow, 報告 / Report (one assessment and parameters),"
+    " 経緯 / History (plan changes, reports and decisions over time) and"
     " ギャラリー / Gallery (production; one image of it opens large, the loupe / ルーペ); the"
     " library's: 取り込む / Take in, 削除する / Delete and 書き出す / Write out; no numbers, never"
     " 実施 or Apply."

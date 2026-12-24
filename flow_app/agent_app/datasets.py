@@ -13,7 +13,7 @@ from . import decisions
 from .db import new_id, now
 from .errors import ApiError, Model, invalid, not_found
 from .images import image_row, import_paths, source_paths, stored_totals
-from .system import THIS_COMPUTER
+from .system import THIS_COMPUTER, WINDOWS
 
 Name = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
@@ -121,6 +121,10 @@ def image_id_of(db, dataset_id, value):
         raise invalid("No such image in this dataset", image=value)
     return found[0]
 
+def initial_samples_needed(db):
+    return (db.created or WINDOWS) and db.one("SELECT last FROM dataset_numbers")[
+        0
+    ] == 0
 def insert_dataset(db, dataset_id, name, purpose, decision_id):
 
     number = db.one("UPDATE dataset_numbers SET last=last+1 RETURNING last")["last"]

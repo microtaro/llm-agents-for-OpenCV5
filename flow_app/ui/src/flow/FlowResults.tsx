@@ -1,3 +1,4 @@
+import { useFlowDraft, useFlowChat } from "@/lib/chatDraft";
 import { ZoomBox } from "@/components/ZoomBox";
 import { useExampleText } from "@/i18n/exampleText";
 import { ValuePicker } from "./ValuePicker";
@@ -40,13 +41,13 @@ import { currentLang, t } from "@/i18n";
 import { ReplayStatus, RunFlowView, useTrace } from "./RunFlowView";
 import { ArrayPlane, useArrayPlane, useLivePlane, PlaneThumbnail } from "./ArrayPlane";
 import { useApi, queryClient, invalidate } from "@/lib/useApi";
+import { toast } from "sonner";
 import { applyBox } from "@/lib/propose";
 import { pressedLook } from "@/lib/pressed";
 import type { FlowOverview, Shown } from "./flowData";
 import { PythonExport } from "./PythonExport";
 import { outputShort } from "./flowChanges";
 import { useOpenTalk } from "@/screens/AgentShell";
-import { placeKey, useAskDrafts } from "@/lib/viewState";
 import { ProgramDiff } from "./ProgramDiff";
 import { lookValue } from "./LookValue";
 import { Categories, ResultTable, sortPairs, type TableSort } from "./ResultTable";
@@ -154,7 +155,8 @@ export function FlowResults({
   const [display, setDisplay] = useState<{ key?: string; mode?: ViewMode }>({});
   const base = "/v1/datasets/" + datasetId + "/flow";
   const openTalk = useOpenTalk();
-  const [drafts, setDraft] = useAskDrafts(placeKey(datasetId));
+  const chatId = useFlowChat(datasetId);
+  const [draftText, setDraft] = useFlowDraft(datasetId);
   const options = useApi<{ runs: RunOption[] }>(base + "/outcomes");
   const runs = options.data?.runs ?? [];
   const id = review.id;
@@ -382,7 +384,12 @@ export function FlowResults({
   };
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
-      if (ownsFlowKeys(e) && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
+      if (
+        !pins?.boxes.length &&
+        !pins?.outputBoxes.length &&
+        ownsFlowKeys(e) &&
+        ["ArrowLeft", "ArrowRight"].includes(e.key)
+      ) {
         e.preventDefault();
         pick(index + (e.key === "ArrowLeft" ? -1 : 1));
       }
@@ -418,14 +425,21 @@ export function FlowResults({
       if (actions?.keep) await onKeep(after, source);
       else if (actions?.select && after.availability?.pending_selection) {
         try {
-          await applyBox(after.availability.pending_selection);
+          await applyBox(after.availability.pending_selection, undefined, chatId);
+          toast.success(
+            after.revision ? t("out.selectedVersion", { n: after.revision }) : t("band.decided"),
+          );
         } finally {
           await queryClient.invalidateQueries();
         }
       } else if (actions?.select) {
-        const selected = await api<{ in_use: number }>(base + actions.select.path, {
-          body: { in_use: after.availability!.in_use },
-        });
+        const selected = await api<{ in_use: number }>(
+          base + actions.select.path + (chatId ? "?chat=" + chatId : ""),
+          {
+            body: { in_use: after.availability!.in_use },
+          },
+        );
+        toast.success(t("out.selectedVersion", { n: selected.in_use }));
         onAdopt(selected.in_use);
       }
     } catch (e) {
@@ -595,6 +609,16 @@ export function FlowResults({
     run ? { ...run, results: compared.map((p) => p[side]!) } : null;
   const oldSet = subset(before, "left"),
     newSet = subset(after, "right");
+  const sampleLabels = [
+    ...new Set(checks.all.flatMap((p) => p.right?.answers?.map((a) => word(a.attribute)) ?? [])),
+  ];
+  const quantity = (set: Outcome | null) => {
+    const used = set?.results.filter((r) => !r.refusal) ?? [];
+    const label = totals(set, output);
+    return output && used.length && used.every((r) => !!r.outputs[output]?.mask)
+      ? t("out.totalPixels", { n: used.length, label })
+      : label;
+  };
   const samples = sampleStats(newSet);
   const oldSamples = sampleStats(oldSet);
   const mention = after?.mentions?.find((m) => m.kind === "plan") ?? after?.mentions?.[0];
@@ -602,14 +626,27 @@ export function FlowResults({
     ? t("flow.running")
     : after?.moved?.length
       ? t(mention ? "out.justValues" : "out.keep")
-      : t(after?.availability?.pending_selection ? "out.approveVersion" : "out.adopt");
+      : after?.revision
+        ? t("out.useVersion", { n: after.revision })
+        : t(after?.availability?.pending_selection ? "out.approveVersion" : "out.adopt");
   const headline = runs.find((r) => r.id === id);
   const trial = trialSummary(after, before);
   const written = trialSummary(after);
   const summary = trial ?? word(headline?.reason ?? "");
   const runLabel = (r: Outcome, role?: "report.reference" | "report.target") => {
     if (r.record_number == null) return runName(r);
-    const label = t("report.record", { n: r.record_number });
+    const label = [
+      t("report.record", { n: r.record_number }),
+      r.revision
+        ? t("report.version", { n: r.revision })
+        : r.write_id
+          ? t("out.writeId", { n: r.write_id })
+          : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    if (role && after?.moved?.length)
+      return t(role === "report.reference" ? "out.beforeTest" : "out.afterTest", { label });
     return role ? t(role, { label }) : label;
   };
   const title = t(beforeId ? "report.comparison" : "report.open");
@@ -667,6 +704,55 @@ export function FlowResults({
           </span>
         )}
         <div className="ml-auto flex flex-wrap gap-2">
+          {after && !pending && current && overview && (
+            <RunFlowView
+              base={base}
+              before={before}
+              after={after}
+              image={current.image}
+              onCopy={() => onCopy(current.image.image_id)}
+              onImage={(id) => {
+                setFilter("all");
+                visit({ image: id, item: undefined });
+              }}
+              onInspect={(run, ref) => {
+                if (run === before) onVisit({ id: run.id, before: "", image: imageId, step: ref });
+                else {
+                  visit({ step: ref });
+                  setMode("pair");
+                }
+              }}
+            />
+          )}
+          {canAdopt &&
+            (actions?.keep ? (
+              <RunButton
+                kind="keep"
+                images={images}
+                shown={source}
+                write={after?.write_id}
+                target={
+                  after?.moved?.length ? heldText(after.moved) : after ? runName(after) : undefined
+                }
+                type="button"
+                className={button + " ml-auto text-action"}
+                disabled={busy}
+                onStart={() => void select()}
+              >
+                <Check size={14} />
+                {adoptLabel}
+              </RunButton>
+            ) : (
+              <button
+                type="button"
+                className={button + " ml-auto text-action"}
+                disabled={busy}
+                onClick={() => void select()}
+              >
+                <Check size={14} />
+                {adoptLabel}
+              </button>
+            ))}
           {(["runs", "flow"] as const).map((key) => (
             <button
               type="button"
@@ -765,26 +851,6 @@ export function FlowResults({
                 {busy ? t("flow.running") : t("way.all", { n: after.availability!.total })}
               </RunButton>
             )}
-          {after && !pending && current && overview && (
-            <RunFlowView
-              base={base}
-              before={before}
-              after={after}
-              image={current.image}
-              onCopy={() => onCopy(current.image.image_id)}
-              onImage={(id) => {
-                setFilter("all");
-                visit({ image: id, item: undefined });
-              }}
-              onInspect={(run, ref) => {
-                if (run === before) onVisit({ id: run.id, before: "", image: imageId, step: ref });
-                else {
-                  visit({ step: ref });
-                  setMode("pair");
-                }
-              }}
-            />
-          )}
           {!trace && current && !pending && (
             <button
               type="button"
@@ -840,35 +906,6 @@ export function FlowResults({
               trial={!!after.moved?.length}
             />
           )}
-          {canAdopt &&
-            (actions?.keep ? (
-              <RunButton
-                kind="keep"
-                images={images}
-                shown={source}
-                write={after?.write_id}
-                target={
-                  after?.moved?.length ? heldText(after.moved) : after ? runName(after) : undefined
-                }
-                type="button"
-                className={button + " ml-auto text-action"}
-                disabled={busy}
-                onStart={() => void select()}
-              >
-                <Check size={14} />
-                {adoptLabel}
-              </RunButton>
-            ) : (
-              <button
-                type="button"
-                className={button + " ml-auto text-action"}
-                disabled={busy}
-                onClick={() => void select()}
-              >
-                <Check size={14} />
-                {adoptLabel}
-              </button>
-            ))}
         </div>
       </header>
       {(issue || error) && (
@@ -887,8 +924,7 @@ export function FlowResults({
                 className="text-action underline"
                 type="button"
                 onClick={() => {
-                  if (!drafts.steward?.trim())
-                    setDraft("steward", t("out.askAlignment") + "\n" + written);
+                  if (!draftText?.trim()) setDraft(t("out.askAlignment") + "\n" + written);
                   openTalk();
                 }}
               >
@@ -993,10 +1029,10 @@ export function FlowResults({
                       <strong className="text-lg tabular-nums max-[719px]:text-body">
                         {before && (
                           <span className="font-normal text-muted-foreground">
-                            {totals(oldSet, output)} →{" "}
+                            {quantity(oldSet)} →{" "}
                           </span>
                         )}
-                        {totals(newSet, output)}
+                        {quantity(newSet)}
                       </strong>
                     )}
                   {!!newSet && (
@@ -1085,13 +1121,19 @@ export function FlowResults({
                   className={`rounded-md border px-3 py-1.5 text-small tabular-nums ${pressedLook(filter === key)}`}
                   title={key === "samples" ? t("out.overlapHint") : undefined}
                 >
-                  {trace && key === "changed" && !different
-                    ? t("trace.changedResults", { n })
-                    : key === "changed" && different
-                      ? t(columns.shared.length ? "out.sharedChanges" : "out.noShared", { n })
-                      : key === "failed" && failed.every((p) => p.right && !p.right.refusal)
-                        ? t("out.nonComparable", { n })
-                        : t(`out.${key === "failed" ? "failures" : key}`, { n, ...samples })}
+                  {trace && key === "changed" && !different ? (
+                    t("trace.changedResults", { n })
+                  ) : key === "changed" && different ? (
+                    t(columns.shared.length ? "out.sharedChanges" : "out.noShared", { n })
+                  ) : key === "failed" && failed.every((p) => p.right && !p.right.refusal) ? (
+                    t("out.nonComparable", { n })
+                  ) : key === "samples" && oldSamples.total > 0 ? (
+                    <>
+                      {t("out.samples", oldSamples)} → {t("out.samples", samples)}
+                    </>
+                  ) : (
+                    t(`out.${key === "failed" ? "failures" : key}`, { n, ...samples })
+                  )}
                 </button>
               );
             })}
@@ -1112,6 +1154,7 @@ export function FlowResults({
                     {prior.stats.same}/{prior.stats.total} →{" "}
                   </span>
                 )}
+                {sampleLabels.length === 1 ? sampleLabels[0] + " · " : ""}
                 {t("out.answers", checks.stats)}
               </button>
             )}

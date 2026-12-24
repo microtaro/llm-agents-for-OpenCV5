@@ -12,7 +12,7 @@ export function ownsFlowKeys(event: KeyboardEvent) {
     !(event.target as HTMLElement | null)?.closest(
       "input, textarea, select, [contenteditable='true'], [role='separator']",
     ) &&
-    !document.querySelector("[role='menu'],[role='dialog']")
+    !document.querySelector("[role='menu'],[role='dialog'],[data-image-picker]")
   );
 }
 
