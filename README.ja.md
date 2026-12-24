@@ -10,7 +10,7 @@
 
 **事例集**　[現場の課題から探す（9事例）](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-cases.html) · [部品トレイの欠品とキズ](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-tray-inspection.html)
 
-**開発プレビュー v0.1.4** · [変更履歴](CHANGELOG.ja.md)　更新に伴い、画面の構成や操作方法が動画・画像と変わることがあります。
+**開発プレビュー v0.1.5** · [変更履歴](CHANGELOG.ja.md)　更新に伴い、画面の構成や操作方法が動画・画像と変わることがあります。
 
 **Claude Opus 5.6 / Sonnet 5.6 対応**　[モデルの選び方](https://microtaro.github.io/llm-agents-for-OpenCV5/guide.ja.html#chat-model)
 
@@ -168,7 +168,7 @@ python verify.py results.zip images
 
 ### 1. アプリを入手する
 
-このリポジトリの **Code → Download ZIP** から一式を入手して、書き込みできる専用フォルダーに展開します。Git を使う場合は次のコマンドで取得できます。
+Git をインストールし、書き込み可能なフォルダーでターミナルを開きます。次のコマンドでアプリを取得し、作成されたフォルダーに移動します。
 
 ```sh
 git clone https://github.com/microtaro/llm-agents-for-OpenCV5.git
@@ -268,7 +268,7 @@ cd llm-agents-for-OpenCV5
 | 画面が開かない | 起動時の表示と `flow_app/server.log` を確認します。アプリは 127.0.0.1 の 3900 から空きポートを探します。使用した番号は `flow_app/server.port` にあります。 |
 | 作例は開くが、AI が答えない | 同じ利用者のターミナルで CLI が起動することと、アプリの設定で選んだモデルが使えることを確認します。 |
 | 1枚では成功し、ほかでは失敗する | 失敗した画像の「処理前後」で、対象が最初に欠ける工程を探します。元の値に戻し、成功していた画像も含めて比較してください。 |
-| 更新したい | データを退避します。Git で取得した場合は `git pull --ff-only` で更新し、起動スクリプトをもう一度実行します。 |
+| 更新したい | アプリを終了し、データをバックアップします。アプリのフォルダーで `git pull --ff-only` を実行し、アプリを再起動します。 |
 
 ## 開発とフィードバック
 

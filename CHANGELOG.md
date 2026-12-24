@@ -2,6 +2,12 @@
 
 [日本語](CHANGELOG.ja.md) · [English README](README.md)
 
+## 0.1.5 (2026-12-24)
+
+- Fixed a blank window on Windows when the system identifies JavaScript files as plain text. The app now serves its interface with the correct file types. No Windows settings need to change.
+- The browser tab, launcher and Windows shortcut now use the CV5 logo from the project page.
+- The installation guide now uses Git for both installation and updates. Python and result exports still use ZIP files.
+
 ## 0.1.4 (2026-12-24)
 
 - In long conversations, a pending question stays reachable from the waiting list. Deciding one of several proposals keeps the other numbers in place even after more decisions are made elsewhere.

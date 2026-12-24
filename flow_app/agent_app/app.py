@@ -2,6 +2,7 @@
 
 import asyncio
 from contextlib import asynccontextmanager
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
@@ -45,6 +46,26 @@ from .run_routes import router as run_router
 from .screen_routes import router as screen_router
 from .sheets import router as sheets_router
 from .turns import router as turns_router
+
+# Windows file associations can map JavaScript to text/plain. Only pin the
+# built screen's responses, leaving the host and other downloads untouched.
+_SCREEN_TYPES = {
+    ".html": "text/html",
+    ".js": "text/javascript",
+    ".mjs": "text/javascript",
+    ".css": "text/css",
+    ".png": "image/png",
+}
+
+
+class ScreenAssets(StaticFiles):
+    def file_response(self, full_path, stat_result, scope, status_code=200):
+        response = super().file_response(full_path, stat_result, scope, status_code)
+        media_type = _SCREEN_TYPES.get(Path(full_path).suffix.lower())
+        if media_type:
+            response.headers["content-type"] = media_type
+        return response
+
 
 def _names_this_machine(place):
     try:
@@ -182,7 +203,7 @@ def create_app(db_path=None):
         return {"ok": True, "app": "agent-app", "folder": str(APP)}
 
     if (UI_DIST / "index.html").is_file():
-        app.mount("/assets", StaticFiles(directory=UI_DIST / "assets"), name="assets")
+        app.mount("/assets", ScreenAssets(directory=UI_DIST / "assets"), name="assets")
 
         @app.get("/{path:path}", include_in_schema=False)
         def serve_screen(path: str):
@@ -192,8 +213,10 @@ def create_app(db_path=None):
 
             found = (UI_DIST / path).resolve()
             if found.parent == UI_DIST.resolve() and found.is_file():
-                return FileResponse(found)
-            return FileResponse(UI_DIST / "index.html")
+                return FileResponse(
+                    found, media_type=_SCREEN_TYPES.get(found.suffix.lower())
+                )
+            return FileResponse(UI_DIST / "index.html", media_type="text/html")
     else:
 
         @app.get("/", include_in_schema=False)

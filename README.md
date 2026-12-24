@@ -10,7 +10,7 @@
 
 **Case studies in Japanese**　[9 inspection examples](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-cases.html) · [Missing parts and scratches in a tray](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-tray-inspection.html)
 
-**Development preview v0.1.4** · [Changelog](CHANGELOG.md)　The layout and controls may change as development continues. Your version may look different from the recordings.
+**Development preview v0.1.5** · [Changelog](CHANGELOG.md)　The layout and controls may change as development continues. Your version may look different from the recordings.
 
 **Claude Opus 5.6 and Sonnet 5.6** · [Choose a chat model](https://microtaro.github.io/llm-agents-for-OpenCV5/guide.html#chat-model)
 
@@ -168,7 +168,7 @@ We asked for the long-edge angles of all plates, including the dim ones, in orde
 
 ### 1. Get the app
 
-Choose **Code → Download ZIP** in this repository. Extract the complete archive into a dedicated writable folder. Alternatively, use Git.
+Install Git and open a terminal in a folder you can write to. Run these commands to clone the repository and enter the app folder.
 
 ```sh
 git clone https://github.com/microtaro/llm-agents-for-OpenCV5.git
@@ -268,7 +268,7 @@ The case studies use synthetic images. Marks on the example photos explain the m
 | The window does not open | Read the launcher output and `flow_app/server.log`. The app looks for an available loopback port starting at 3900. See `flow_app/server.port` for the actual number. |
 | Examples open, but chat does not reply | Open the CLI in a terminal as the same user. Check that you can sign in and use the selected model. |
 | One image works and another fails | Open **Before & after** on the failure. Find the earliest stage where the target disappears. Restore the saved value and compare both images. |
-| I need to update | Back up your data. If you used Git, run `git pull --ff-only` and launch again with the start script. |
+| I need to update | Close the app and back up your data. Run `git pull --ff-only` in the cloned folder, then run the start script again. |
 
 ## Development and feedback
 
