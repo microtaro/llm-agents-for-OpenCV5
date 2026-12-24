@@ -1,3 +1,4 @@
+import { useComparisonLabels } from "./comparisonLabels";
 import { implementationOf } from "./flowGraph";
 import { SourceLabel } from "./Implementation";
 import { operationText, useExampleText } from "@/i18n/exampleText";
@@ -279,6 +280,7 @@ export function RunFlowView({
   const [left, setLeft] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const labels = useComparisonLabels();
   const run = left && before ? before : after;
   const actions = run.availability?.actions;
   async function fork() {
@@ -325,7 +327,7 @@ export function RunFlowView({
                   className={button + " " + pressedLook(run === r)}
                   aria-pressed={run === r}
                 >
-                  {before && t(r === before ? "out.left" : "out.right")} {runName(r)}{" "}
+                  {before && (r === before ? labels.before : labels.after)} {runName(r)}{" "}
                   {r.moved?.length ? t("frozen.tried") : ""}
                 </button>
               ))}

@@ -16,6 +16,7 @@ from .agent_chat import (
     place_of,
     question_lines,
     renote,
+    superseded,
     unsay,
 )
 from .agents import worker_at
@@ -247,7 +248,7 @@ def answer(jobs, dataset_id, agent, event_id, index, by, words=None, lang=None):
     if row is None or row["kind"] != "question":
         raise not_found("Question")
     data = json.loads(row["data_json"] or "{}")
-    if row["closed_at"]:
+    if row["closed_at"] or superseded(db, row):
         if data.get("stale"):
             raise ApiError(409, "question_stale", "The plan changed since it was asked")
         raise ApiError(409, "question_closed", "The question is answered or set aside")

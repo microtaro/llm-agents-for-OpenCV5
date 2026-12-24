@@ -1,3 +1,4 @@
+import { useComparisonLabels } from "./comparisonLabels";
 import { useExampleText } from "@/i18n/exampleText";
 import { LogicEvidence, type Assessment } from "./LogicEvidence";
 import { useState } from "react";
@@ -106,6 +107,7 @@ function entries(items: Delta[], word: (s: string) => string) {
 }
 
 function SectionDiff({ was, now, name }: Delta<Part>) {
+  const labels = useComparisonLabels();
   const word = useExampleText();
   const fields = new Set([...Object.keys(was ?? {}), ...Object.keys(now ?? {})]);
   const changed = [...fields].filter(
@@ -149,7 +151,7 @@ function SectionDiff({ was, now, name }: Delta<Part>) {
             key={i}
           >
             <div className="mb-1 text-small font-medium text-muted-foreground">
-              {t(i ? "out.right" : "out.left")}
+              {i ? labels.after : labels.before}
               {changed.includes("name") && " · " + word(s?.name ?? "—")}
             </div>
             {s ? (
@@ -201,6 +203,7 @@ function SectionDiff({ was, now, name }: Delta<Part>) {
 }
 
 function Changes({ url, jump }: { url: string; jump: (ref: string) => void }) {
+  const labels = useComparisonLabels();
   const word = useExampleText();
   const { data: d, error } = useApi<Difference>(url);
   if (!d) return <p className="m-4">{error?.message ?? t("flow.loading")}</p>;
@@ -222,7 +225,7 @@ function Changes({ url, jump }: { url: string; jump: (ref: string) => void }) {
           <div className="grid gap-3 sm:grid-cols-2">
             {[change.was, change.now].map((rule, i) => (
               <div key={i}>
-                <b>{t(i ? "out.right" : "out.left")}</b>
+                <b>{i ? labels.after : labels.before}</b>
                 <p>{rule?.instead ?? "—"}</p>
                 {rule?.why && <p className="text-small">{rule.why}</p>}
               </div>
@@ -324,7 +327,9 @@ function Changes({ url, jump }: { url: string; jump: (ref: string) => void }) {
               <div className="mt-1 grid gap-3 sm:grid-cols-2">
                 {[before, after].map((lines, j) => (
                   <div className={`rounded-md p-3 ${j ? "bg-selected" : "bg-surface"}`} key={j}>
-                    <span className="text-muted-foreground">{t(j ? "out.right" : "out.left")}</span>
+                    <span className="text-muted-foreground">
+                      {j ? labels.after : labels.before}
+                    </span>
                     {lines.length ? (
                       <ul className="list-disc pl-4">
                         {lines.map((line, i) => (

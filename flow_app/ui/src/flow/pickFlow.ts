@@ -1,9 +1,46 @@
-import type { FlowGraph, GraphEdge } from "./flowGraph";
+import type { FlowGraph, GraphEdge, Section } from "./flowGraph";
+import type { LookingAt } from "@/lib/talk";
 import { t } from "@/i18n";
 
 export interface PickedTarget {
   key: string;
   name: string;
+}
+export function focusNames(
+  graph: FlowGraph | null | undefined,
+  focus: LookingAt["flow"],
+  picks: PickedTarget[],
+  group?: Section,
+): string[] {
+  if (!focus || !graph) return [];
+  const names = new Set<string>();
+  const add = (name?: string) => {
+    if (name) names.add(name.slice(0, 1024));
+  };
+  const nodeName = (id: string) => {
+    const node = graph.nodes.find((item) => item.id === id);
+    if (node?.kind === "step")
+      return graph.sections?.find((section) => section.id === node.part)?.name || node.function;
+    return node?.name;
+  };
+  if (
+    focus.targets?.length &&
+    group &&
+    !picks.length &&
+    focus.targets.every((key) => group.members?.includes(key))
+  )
+    return [group.name.slice(0, 1024)];
+  if (focus.section) add(graph.sections?.find((section) => section.id === focus.section)?.name);
+  if (focus.step) add(nodeName(focus.step));
+  for (const id of focus.targets ?? []) {
+    const edge = graph.edges.find((item) => "edge:" + item.id === id);
+    if (edge) {
+      add([nodeName(edge.source), nodeName(edge.target)].filter(Boolean).join(" → "));
+    } else {
+      add(nodeName(id) || picks.find((pick) => pick.key === id)?.name);
+    }
+  }
+  return [...names];
 }
 export interface PickRect {
   left: number;

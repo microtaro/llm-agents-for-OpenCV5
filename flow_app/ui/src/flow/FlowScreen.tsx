@@ -46,6 +46,8 @@ import { StageCompare } from "./StageCompare";
 import { StageGallery } from "./StageGallery";
 import { LOOK_FRESH_MS } from "./previewQueue";
 import { galleryInspection, inspections, resultSelection, stageNumber } from "./inspection";
+import { focusNames } from "./pickFlow";
+import type { LookingAt } from "@/lib/talk";
 import { FlowResults, type Review } from "./FlowResults";
 import { fitsMask, shapes, type Outcome, type RunOption } from "./outcomes";
 import { OutcomeFrame } from "./OutcomePicture";
@@ -1120,7 +1122,7 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
       : !stepShown && focusedGroup?.members
         ? focusedGroup.members.filter((id) => !branch || branch.nodes.some((n) => n.id === id))
         : [];
-  const flowFocus = navigation.unavailable
+  const flowFocus: LookingAt["flow"] = navigation.unavailable
     ? undefined
     : galleryRun
       ? { run: galleryRun }
@@ -1178,6 +1180,7 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
                     ...tried,
                   }
                 : undefined;
+  const flowNames = focusNames(whole, flowFocus, pins.targets, focusedGroup);
   const studyView: StudyView = {
     dataset: datasetId,
     study,
@@ -1412,6 +1415,7 @@ export function FlowScreen({ route }: { route: FlowRoute }) {
                 ? "output"
                 : "flow",
           ...(flowFocus ? { flow: flowFocus } : {}),
+          ...(flowNames.length ? { flow_labels: flowNames } : {}),
           ...(talkImage
             ? {
                 image_id: talkImage,

@@ -18,6 +18,7 @@ import { matchesVersion } from "./runPlan";
 import type { RunOption } from "./outcomes";
 import { runName } from "./outcomes";
 
+import { assessmentColor } from "./report";
 const link =
   "inline-flex cursor-pointer items-center gap-1 text-small font-medium text-action hover:underline";
 
@@ -287,14 +288,7 @@ export function RunHistory({
                             {t(`runs.author.${author}`)}
                           </span>
                           {verdict && (
-                            <span
-                              className={
-                                "text-small " +
-                                (verdict.status === "verified"
-                                  ? "text-annotated-ink"
-                                  : "basis-attention")
-                              }
-                            >
+                            <span className={"text-small " + assessmentColor(verdict.status)}>
                               {t(`study.phase.${verdict.status}`)}
                             </span>
                           )}

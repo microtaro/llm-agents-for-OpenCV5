@@ -2,6 +2,13 @@
 
 [日本語](CHANGELOG.ja.md) · [English README](README.md)
 
+## 0.1.4 (2026-12-24)
+
+- In long conversations, a pending question stays reachable from the waiting list. Deciding one of several proposals keeps the other numbers in place even after more decisions are made elsewhere.
+- Older questions in the same conversation no longer offer a second set of numbered answers. If the conversation or its proposals fail to load, retry before answering. Deleting a conversation with an unanswered question now shows a warning.
+- Opening a comparison from chat now takes you back to the screen you came from. If you change screens while waiting for a reply, you stay on the screen you chose, including after a numbered answer.
+- Chat shows the names of the selected steps. Reports and history use the same assessment colors. Trial previews and results use consistent labels for the values before and after a trial.
+
 ## 0.1.3 (2026-12-24)
 
 - A number in chat now answers the most recent pending question or proposal in that conversation. A question on the same line takes priority.

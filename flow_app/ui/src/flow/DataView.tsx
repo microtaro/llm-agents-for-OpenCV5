@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { TrialComparison } from "./comparisonLabels";
 import { useMarkedPart } from "./ReviewMark";
 import { useState, type PointerEvent } from "react";
 import type { DatasetImage } from "@/api/types";
@@ -620,6 +622,7 @@ function GeometryTable({ preview: p }: FigureProps) {
 export function DataView(
   props: FigureProps & { image: Pick<DatasetImage, "image_id" | "width" | "height"> },
 ) {
+  const trial = useContext(TrialComparison);
   const { preview: p, compare, large } = props;
   const difference = compare && p.mode === "graph" ? previewDifference(p, props.other) : undefined;
   const peak = difference?.peak;
@@ -667,8 +670,12 @@ export function DataView(
       )}
       {large && compare && (
         <span className="absolute inset-x-0 top-1 flex justify-center gap-4 text-body font-bold">
-          <span style={{ color: warm }}>{t(delta ? "chart.less" : "chart.prev")}</span>
-          <span style={{ color: ink }}>{t(delta ? "chart.more" : "chart.next")}</span>
+          <span style={{ color: warm }}>
+            {t(delta ? "chart.less" : trial ? "flow.testBefore" : "chart.prev")}
+          </span>
+          <span style={{ color: ink }}>
+            {t(delta ? "chart.more" : trial ? "flow.testAfter" : "chart.next")}
+          </span>
         </span>
       )}
     </span>

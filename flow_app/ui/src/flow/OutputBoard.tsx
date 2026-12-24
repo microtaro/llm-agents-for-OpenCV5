@@ -1,3 +1,4 @@
+import { useComparisonLabels } from "./comparisonLabels";
 import { useExampleText } from "@/i18n/exampleText";
 import { SignedScale, sharedLimit } from "./SignedScale";
 import { Expand } from "lucide-react";
@@ -35,6 +36,7 @@ export function OutputBoard({
   onOpen: (name: string) => void;
 }) {
   const word = useExampleText();
+  const labels = useComparisonLabels();
   const { image, left, right } = pair;
   const pictures = keys.filter((k) => !small.includes(k));
   const column = previous ? "24rem" : "19rem";
@@ -123,7 +125,7 @@ export function OutputBoard({
                 {previous && !identical && (
                   <span className="flex items-center gap-2 bg-slate-800 px-2 py-1 text-small tabular-nums">
                     <span className="shrink-0 text-slate-300">
-                      {t(earlier ? "out.left" : "out.right")}
+                      {earlier ? labels.before : labels.after}
                     </span>
                     {visual(saved) && <b className="truncate">{words}</b>}
                   </span>

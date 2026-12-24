@@ -5,7 +5,7 @@ import { useExampleText } from "@/i18n/exampleText";
 import { useApi } from "@/lib/useApi";
 import { useHistoryList, useReportSections } from "@/lib/viewState";
 import type { PlanRef } from "@/lib/route";
-import { recordLabel } from "./report";
+import { assessmentColor, recordLabel } from "./report";
 import { GoalDetails, WorkEntry } from "./ReportBasis";
 import type { Activity } from "./development";
 import {
@@ -125,9 +125,7 @@ function EventRow({ row, marks, links }: { row: Event; marks: Headings; links: L
                 <b>
                   {recordLabel(run?.number)} · {t("work.edition", { n: row.edition ?? 1 })}
                 </b>
-                <span
-                  className={row.decision === "verified" ? "text-annotated-ink" : "basis-attention"}
-                >
+                <span className={assessmentColor(row.decision)}>
                   {t(`study.status.${row.decision}`)}
                 </span>
                 {row.interrupted && (

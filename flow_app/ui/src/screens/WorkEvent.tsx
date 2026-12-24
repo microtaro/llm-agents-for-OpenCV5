@@ -7,7 +7,7 @@ import { keyOf } from "@/lib/useApi";
 import { compareColumns, sameOutput, type Outcome } from "@/flow/outcomes";
 import { Bookmark } from "lucide-react";
 import { AnswerText } from "./AnswerText";
-import { formatRoute } from "@/lib/route";
+import { formatRoute, visitFlowPage } from "@/lib/route";
 import { useState, type ReactNode } from "react";
 import type { AgentEvent, AgentKey, Proposal, QuestionOption, Shown } from "@/api/types";
 import { Button } from "@/components/ui/button";
@@ -175,6 +175,8 @@ export function WorkEvent({
   showOnRight = false,
   noteOnRight = null,
   onSeeNote,
+  activeQuestion,
+  blocked,
   onAnswer,
   onOther,
   onHand,
@@ -201,6 +203,8 @@ export function WorkEvent({
   noteOnRight?: boolean | null;
   onSeeNote?: () => void;
 
+  activeQuestion: boolean;
+  blocked: boolean;
   onAnswer: (event: AgentEvent, option: number) => void;
 
   onOther?: () => void;
@@ -413,7 +417,7 @@ export function WorkEvent({
           </Button>
         )}
         {event.kind === "failed" && !event.closed_at && (
-          <Button size="small" onClick={() => onClose(event)}>
+          <Button size="small" disabled={blocked} onClick={() => onClose(event)}>
             {t("work.seen")}
           </Button>
         )}
@@ -476,6 +480,13 @@ export function WorkEvent({
     );
   }
   const change = data.flow_change as Evidence | undefined;
+  const changeLink = change?.run
+    ? {
+        screen: "flow" as const,
+        datasetId: change.dataset,
+        ...changedPlace({ ...change, run: change.run }),
+      }
+    : null;
   const options = Array.isArray(data.options) ? (data.options as QuestionOption[]) : [];
   const answered = (data.answered as { option?: number } | undefined)?.option;
   const proposals = Array.isArray(data.proposal_ids) ? data.proposal_ids.map(textOf) : [];
@@ -488,11 +499,9 @@ export function WorkEvent({
   return (
     <li
       data-line={event.id}
-      className={`flex max-w-[92%] flex-col gap-1.5 rounded-md border px-3 py-2 text-body ${event.kind === "question" && !event.closed_at ? "border-processing bg-draft" : "border-line bg-surface"}`}
+      className={`flex max-w-[92%] flex-col gap-1.5 rounded-md border px-3 py-2 text-body ${activeQuestion ? "border-processing bg-draft" : "border-line bg-surface"}`}
     >
-      {event.kind === "question" && !event.closed_at && (
-        <span className="text-xs font-semibold">{t("work.event.question")}</span>
-      )}
+      {activeQuestion && <span className="text-xs font-semibold">{t("work.event.question")}</span>}
       {resumeStep && <b className="text-processing-ink">{t("work.partial")}</b>}
       {stageOfFlow}
       {event.kind === "ai" ? (
@@ -542,14 +551,22 @@ export function WorkEvent({
             (!change.view_effect || change.before === change.view_effect.against) && (
               <Recount run={change.run} before={change.before} dataset={change.dataset} />
             )}
-          {change.run && (
+          {changeLink && (
             <a
               className="mt-1 block text-action underline"
-              href={formatRoute({
-                screen: "flow",
-                datasetId: change.dataset,
-                ...changedPlace({ ...change, run: change.run }),
-              })}
+              href={formatRoute(changeLink)}
+              onClick={(event) => {
+                if (
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.metaKey ||
+                  event.altKey ||
+                  event.button !== 0
+                )
+                  return;
+                event.preventDefault();
+                visitFlowPage(changeLink);
+              }}
             >
               {t(change.before ? "out.inspectChange" : "out.results")}
             </a>
@@ -564,21 +581,23 @@ export function WorkEvent({
               <Button
                 size="small"
                 variant={answered === index ? "primary" : undefined}
-                disabled={Boolean(event.closed_at)}
+                disabled={!activeQuestion || blocked}
                 aria-pressed={answered === index}
                 className="h-auto w-full justify-start whitespace-normal py-1 text-left"
                 onClick={() => onAnswer(event, index)}
               >
-                {index + 1}. {optionWords(option)}
+                {activeQuestion && index + 1 + ". "}
+                {optionWords(option)}
                 {option.recommend && ` ${t("work.option.recommend")}`}
               </Button>
             </li>
           ))}
-          {!event.closed_at && onOther && (
+          {activeQuestion && onOther && (
             <li>
               <Button
                 size="small"
                 className="h-auto w-full justify-start whitespace-normal py-1 text-left"
+                disabled={blocked}
                 onClick={onOther}
               >
                 {options.length + 1}. {t("work.option.other")}
@@ -591,9 +610,9 @@ export function WorkEvent({
         <span className="text-xs text-muted-foreground">{t("work.question.stale")}</span>
       )}
       { }
-      {event.kind === "question" && !event.closed_at && (
+      {activeQuestion && (
         <span>
-          <Button size="small" variant="link" onClick={() => onClose(event)}>
+          <Button size="small" variant="link" disabled={blocked} onClick={() => onClose(event)}>
             {t("work.question.unanswer")}
           </Button>
         </span>
@@ -648,6 +667,7 @@ export function WorkEvent({
             size="small"
             variant="primary"
             className="h-auto min-h-7 whitespace-normal py-1 text-left"
+            disabled={blocked}
             onClick={() => onHand(event)}
           >
             {named && nameOf

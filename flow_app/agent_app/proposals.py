@@ -9,7 +9,7 @@ from pydantic import StringConstraints, ValidationError
 from . import actors, config, decisions
 from .actions import DECISION_TOOLS, DECISIONS, place
 from .actors import who_of
-from .agent_chat import chat_of, chat_row, current_chat, event_chat
+from .agent_chat import chat_of, chat_row, current_chat, event_chat, pending_groups
 from .agents import AGENTS, AgentName, worker_at
 from .box_facts import facts, what_changed
 from .datasets import dataset_row
@@ -230,6 +230,10 @@ def make(
     note_made(db, made)
     return made
 
+def pending_in_chat(db, chat_id):
+    return db.execute(
+        "SELECT id,chat_id FROM proposals WHERE chat_id=? AND state='open'", (chat_id,)
+    )
 def retained_ids(db, chat_id, keep):
     wanted = {key for key in keep if isinstance(key, str)}
     return [
@@ -312,15 +316,24 @@ def library_worker_boxes(db):
     return _listed(db, "agent=?", [worker_at(None)])
 
 def _listed(db, where, params):
-    rows = db.execute(
-        f"SELECT * FROM proposals WHERE {where} ORDER BY coalesce(decided_at, created_at)"
-        " DESC LIMIT 200",
-        tuple(params),
+    open_ones = list(
+        db.execute(
+            f"SELECT * FROM proposals WHERE {where} AND state='open' ORDER BY created_at,rowid",
+            tuple(params),
+        )
     )
-    open_ones = sorted(
-        (r for r in rows if r["state"] == "open"), key=lambda r: r["created_at"]
+    groups = pending_groups(db, open_ones)
+    siblings = sorted(
+        {key for ids in groups.values() for key in ids} - {r["id"] for r in open_ones}
     )
-    decided = [r for r in rows if r["state"] != "open"][:20]
+    decided = db.execute(
+        f"""SELECT * FROM proposals WHERE {where} AND state!='open' AND (
+            id IN (SELECT value FROM json_each(?)) OR
+            id IN (SELECT id FROM proposals WHERE {where} AND state!='open'
+                   ORDER BY coalesce(decided_at,created_at) DESC,rowid DESC LIMIT 20)
+        ) ORDER BY coalesce(decided_at,created_at) DESC,rowid DESC""",
+        (*params, encoded(siblings), *params),
+    )
     return {"proposals": [_shown(db, r) for r in [*open_ones, *decided]]}
 
 def _shown(db, row):

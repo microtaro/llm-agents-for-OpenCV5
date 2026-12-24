@@ -495,7 +495,7 @@
   "runs.passes": "{images}枚 × {passes}回（延べ{total}枚）",
   "runs.effect.run": "現在の全画像を処理し、実行履歴に追加します。計画に対応する出力はギャラリーの記録にも残ります。",
   "runs.effect.keep": "試した値を下書きに反映し、全画像を処理します。実行を開始した後も変更した値は残ります。",
-  "runs.effect.compare": "変更前と変更後をそれぞれ全画像で実行し、比較結果を保存します。下書きの値は変わりません。",
+  "runs.effect.compare": "試す前と試した後の設定でそれぞれ全画像を処理し、比較結果を保存します。下書きの値は変わりません。",
   "runs.version": "自分の下書きはフローの版として記録されます。",
   "runs.stale": "対象が変わりました。いったん閉じて、もう一度確認してください。",
   "runs.begin": "実行を開始",
@@ -2091,7 +2091,7 @@
   "out.details": "出力値を見る",
   "out.missing": "記録なし",
   "out.compare": "全件で比較",
-  "out.unsaved": "試行中・下書きは未変更",
+  "out.unsaved": "試した後・下書きは未変更",
   "out.undo": "全て保存値に戻す",
   "out.experimentReason": "実験の結果を確認して数値を反映",
   "out.run": "全件で実行",
@@ -2166,7 +2166,7 @@
   "logic.areaRange": "割合の条件 {range}",
   "logic.show": "大きく見る出力",
   "logic.here": "この関数の出力",
-  "logic.split": "変更前と並べる",
+  "logic.split": "試す前と並べる",
   "logic.trial": "試行中",
   "logic.threshold": "{arg} を試す（0〜255）",
   "logic.purpose": "この画像で調べたいこと",
@@ -2911,5 +2911,6 @@
   "reply.remaining": "まとめて選ぶと、まだ決めていない案だけに適用されます。",
   "reply.partial": "{count}件実行後に止まりました。{why}",
   "reply.all.rest": "残りもする",
-  "reply.none.rest": "残りはしない"
+  "reply.none.rest": "残りはしない",
+  "side.chat.pendingQuestion": "この会話には未回答の質問があります。削除すると回答できなくなります。"
 }

@@ -10,7 +10,7 @@
 
 **事例集**　[現場の課題から探す（9事例）](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-cases.html) · [部品トレイの欠品とキズ](https://microtaro.github.io/llm-agents-for-OpenCV5/cv-tray-inspection.html)
 
-**開発プレビュー v0.1.3** · [変更履歴](CHANGELOG.ja.md)　更新に伴い、画面の構成や操作方法が動画・画像と変わることがあります。
+**開発プレビュー v0.1.4** · [変更履歴](CHANGELOG.ja.md)　更新に伴い、画面の構成や操作方法が動画・画像と変わることがあります。
 
 **Claude Opus 5.6 / Sonnet 5.6 対応**　[モデルの選び方](https://microtaro.github.io/llm-agents-for-OpenCV5/guide.ja.html#chat-model)
 

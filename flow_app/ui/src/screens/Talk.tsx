@@ -185,6 +185,7 @@ export function Talk({
     right.decided,
   );
 
+  const [lineToShow, setLineToShow] = useLineToShow(key);
   const [unreadFrom, setUnreadFrom] = useState<number | null>(null);
   useEffect(() => {
     setUnreadFrom(seen[agent] ?? null);
@@ -198,10 +199,11 @@ export function Talk({
     const opened = `${key}:${agent}:${unreadFrom}`;
     if (movedFor.current === opened) return;
     movedFor.current = opened;
+    if (lineToShow) return;
     const other = info.last_event_chat;
     if (hasNew(info.last_event ?? undefined, unreadFrom) && other && other !== events.data.chat_id)
       setChat(agent, other);
-  }, [unreadFrom, agent, info, events.data, key, setChat]);
+  }, [unreadFrom, agent, info, events.data, key, setChat, lineToShow]);
 
   const shownLines = lines.filter((e) => !toldByCard(e, lineOf));
   const firstUnread =
@@ -214,7 +216,6 @@ export function Talk({
     if (!layout.folded && last !== undefined && hasNew(last, seen[agent])) setSeen(agent, last);
   });
 
-  const [lineToShow, setLineToShow] = useLineToShow(key);
   const shownHere = useRef<{ id: string; element: HTMLElement; timer: number } | null>(null);
   useEffect(
     () => () => {
@@ -243,7 +244,7 @@ export function Talk({
       setLineToShow(null);
     }, 4000);
     shownHere.current = { id: lineToShow, element: line, timer };
-  }, [lineToShow, events.data, setLineToShow]);
+  }, [lineToShow, events.data, proposals.data, setLineToShow]);
   const log = useRef<HTMLOListElement>(null);
   const lastLine = lines.at(-1)?.id;
 
@@ -296,18 +297,26 @@ export function Talk({
   const toBox = (id: string) =>
     document.querySelector(`[data-box="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center" });
 
+  const canRespond = !blocked && !decisions.busy;
+  const startJob = async (path: string, body: unknown) => {
+    const origin = location.hash;
+    const sent = await api<{ job_id?: string }>(path, { body });
+    if (!sent.job_id) return;
+    originByJob.set(sent.job_id, origin);
+    if (originByJob.size > 100) originByJob.delete(originByJob.keys().next().value!);
+  };
   const answer = (event: AgentEvent, option: number) => {
 
+    if (!canRespond || event.id !== asks.question?.id) return;
     right.follow([event], true);
     const chosenOption = (event.data?.options as QuestionOption[] | undefined)?.[option];
+    setSending(true);
     void act(() =>
-      api(`${base}/agents/${agent}/events/${event.id}/answer`, {
-        body: {
-          option,
-          ...(chosenOption ? { words: optionWords(chosenOption) } : {}),
-        },
+      startJob(`${base}/agents/${agent}/events/${event.id}/answer`, {
+        option,
+        ...(chosenOption ? { words: optionWords(chosenOption) } : {}),
       }),
-    );
+    ).finally(() => setSending(false));
   };
 
   const other = focusAsk;
@@ -350,14 +359,9 @@ export function Talk({
     (out?.regions.items.length && !pins?.outputBoxes.length) ||
     (correctFor && (correctFor !== pins?.key || !looking?.flow || pins?.study))
   );
-  const sendMessage = async (body: unknown) => {
-    const origin = location.hash;
-    const sent = await api<{ job_id: string }>(`${base}/agents/${agent}/messages`, { body });
-    originByJob.set(sent.job_id, origin);
-    if (originByJob.size > 100) originByJob.delete(originByJob.keys().next().value!);
-  };
+  const sendMessage = (body: unknown) => startJob(`${base}/agents/${agent}/messages`, body);
   const resend = (event: AgentEvent) => {
-    if (events.previous) return;
+    if (!canRespond) return;
     const body = resendMessage(event, chat);
 
     if (body) return () => act(() => sendMessage(body), t("work.resent"));
@@ -511,6 +515,8 @@ export function Talk({
                 : null
             }
             onSeeNote={right.seeNote ? () => right.seeNote?.(event) : undefined}
+            activeQuestion={event.id === asks.question?.id}
+            blocked={!canRespond}
             onAnswer={answer}
             onOther={other}
             onNotebook={
@@ -565,11 +571,8 @@ export function Talk({
             }
             resumeSeconds={resumeSettings.data?.turn_timeout_seconds}
             onResume={
-              resumable === event.id
-                ? () =>
-                    act(() =>
-                      api(`${base}/agents/${agent}/events/${event.id}/resume`, { body: {} }),
-                    )
+              canRespond && resumable === event.id
+                ? () => act(() => startJob(`${base}/agents/${agent}/events/${event.id}/resume`, {}))
                 : undefined
             }
             onClose={(e) =>

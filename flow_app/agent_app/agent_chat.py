@@ -47,6 +47,9 @@ class LookingAt(Model):
     flow: feedback.FlowFocus | None = None
 
     view: Literal["gallery", "flow", "report", "history", "output"] | None = None
+    flow_labels: list[Annotated[str, Field(max_length=1024)]] | None = Field(
+        None, max_length=200
+    )
     dataset_id: Annotated[str, StringConstraints(max_length=100)] | None = None
     stage: Literal["instruction", "production"] | None = None
 
@@ -222,10 +225,32 @@ def repeated_choices(db, chat, mentioned):
         return []
     ids = json.loads(row["data_json"] or "{}").get("decision_ids", [])
     return ids if set(mentioned).intersection(ids) else []
+def superseded(db, question):
+    newer = db.execute(
+        """SELECT kind, data_json FROM agent_events WHERE chat_id=? AND id>?
+           AND (kind='question' OR json_array_length(data_json,'$.decision_ids')>0
+                OR json_array_length(data_json,'$.proposal_ids')>0)""",
+        (question["chat_id"], question["id"]),
+    )
+    if any(row["kind"] == "question" for row in newer):
+        return True
+    def ids(row):
+        data = json.loads(row["data_json"] or "{}")
+        return data.get("decision_ids", data.get("proposal_ids")) or []
+    offered = {key for row in newer for key in ids(row)}
+    if not offered:
+        return False
+    earlier = db.execute(
+        """SELECT data_json FROM agent_events WHERE chat_id=? AND id<=?
+           AND (json_array_length(data_json,'$.decision_ids')>0
+                OR json_array_length(data_json,'$.proposal_ids')>0)""",
+        (question["chat_id"], question["id"]),
+    )
+    return bool(offered.difference(key for row in earlier for key in ids(row)))
 def waiting_lines(db, dataset_id):
     """The lines of a place (a dataset, the library: None) waiting for the person (WAITING),
     the oldest first."""
-    return db.execute(
+    rows = db.execute(
         "SELECT * FROM agent_events e WHERE dataset_id IS ? AND closed_at IS NULL"
         f" AND kind IN ({','.join('?' * len(WAITING))})"
         " AND NOT EXISTS (SELECT 1 FROM agent_chats c WHERE c.id=e.chat_id"
@@ -233,6 +258,7 @@ def waiting_lines(db, dataset_id):
         (dataset_id, *WAITING),
     )
 
+    return [row for row in rows if row["kind"] != "question" or not superseded(db, row)]
 def question_lines(db, dataset_id):
     """Every question of a place, answered or not, the oldest first."""
     return db.execute(
@@ -369,15 +395,45 @@ def requests_through(db, anchor):
         (anchor["dataset_id"], chat["id"], actors.PERSON, anchor["id"], anchor["id"]),
     )
 
+def pending_groups(db, boxes):
+    waiting = {r["id"]: r["chat_id"] for r in boxes if r["chat_id"] is not None}
+    if not waiting:
+        return {}
+    chats = set(waiting.values())
+    groups = {}
+    for row in db.execute(
+        """SELECT id, coalesce(json_extract(data_json,'$.decision_ids'),
+                              json_extract(data_json,'$.proposal_ids')) AS ids
+           FROM agent_events
+           WHERE chat_id IN (SELECT value FROM json_each(?)) AND json_array_length(ids)>0
+           ORDER BY id""",
+        (encoded(sorted(chats)),),
+    ):
+        ids = json.loads(row["ids"])
+        if waiting.keys() & set(ids):
+            groups[row["id"]] = ids
+    return groups
 def conversation(db, dataset_id, agent, limit=100, chat_id=None):
     """A chat's lines, oldest first (the worker's latest chat when none is given)."""
     chat_id = chat_id or current_chat(db, dataset_id, agent)
-    rows = db.execute(
-        "SELECT * FROM agent_events WHERE dataset_id IS ? AND agent=? AND chat_id=?"
-        " ORDER BY id DESC LIMIT ?",
-        (dataset_id, agent, chat_id, limit),
+    recent = list(
+        db.execute(
+            "SELECT * FROM agent_events WHERE dataset_id IS ? AND agent=? AND chat_id=?"
+            " ORDER BY id DESC LIMIT ?",
+            (dataset_id, agent, chat_id, limit),
+        )
     )
-    return list(reversed(rows))
+    if len(recent) < limit or not recent:
+        return recent[::-1]
+    from .proposals import pending_in_chat
+    groups = pending_groups(db, pending_in_chat(db, chat_id))
+    older = db.execute(
+        """SELECT * FROM agent_events WHERE dataset_id IS ? AND agent=? AND chat_id=?
+           AND id<? AND ((closed_at IS NULL AND kind IN ('question','failed'))
+                         OR id IN (SELECT value FROM json_each(?))) ORDER BY id""",
+        (dataset_id, agent, chat_id, recent[-1]["id"], encoded(list(groups))),
+    )
+    return [*older, *reversed(recent)]
 
 EARLIER = 8
 
@@ -452,6 +508,9 @@ def worker_lines(db, request_id, agent):
 
 def chats(db, dataset_id, agent):
     """The worker's chats, the latest first: when, how many lines, its first words."""
+    unanswered = {
+        r["chat_id"] for r in waiting_lines(db, dataset_id) if r["kind"] == "question"
+    }
     return [
         {
             "id": r["id"],
@@ -459,6 +518,7 @@ def chats(db, dataset_id, agent):
             "updated_at": r["updated_at"],
             "lines": r["lines"],
             "title": r["title"],
+            "has_question": r["id"] in unanswered,
         }
         for r in db.execute(
             "SELECT c.id, c.created_at, c.updated_at, (SELECT count(*) FROM agent_events e"
@@ -517,11 +577,7 @@ def reopen_question(db, line_id):
     row = row if row and row["kind"] == "question" else None
     data = row and reopened(json.loads(row["data_json"] or "{}"))
 
-    newer = row and db.one(
-        "SELECT 1 FROM agent_events WHERE kind='question' AND id>? AND chat_id IS ?",
-        (answered, row["chat_id"]),
-    )
-    if not row or data is None or newer:
+    if not row or data is None or superseded(db, row):
         return
     with db.transaction():
         db.execute(
@@ -840,6 +896,13 @@ def events_route(request: Request, agent: str, chat: int | None = None):
         "events": [event_out(r) for r in events],
         "answering": busy,
     }
+    for event in result["events"]:
+        if (
+            event["kind"] == "question"
+            and not event["closed_at"]
+            and superseded(db, event)
+        ):
+            event["data"] = {**(event["data"] or {}), "superseded": True}
     if place:
         outcome_view.event_places(db, place, result["events"])
         display_choices.event_places(db, place, result["events"])

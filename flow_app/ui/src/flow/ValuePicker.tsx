@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { TrialComparison } from "./comparisonLabels";
 import { useState, useRef, type PointerEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -50,6 +52,7 @@ function ValueDialog({
   const talk = useOpenTalk();
 
   const [part, setPart] = useState<ArrayPart | undefined>(pins?.array?.part);
+  const trial = useContext(TrialComparison);
   const [hover, setHover] = useState<ArrayPart>();
   const anchor = useRef<number[] | null>(null);
   if (!pins) return null;
@@ -117,7 +120,9 @@ function ValueDialog({
             {hover
               ? indexCaption(hover, signal) + "　" + caption(hover)
               : before
-                ? t("cells.both")
+                ? trial
+                  ? t("flow.testBefore") + " → " + t("flow.testAfter")
+                  : t("cells.both")
                 : output}
           </div>
           <div

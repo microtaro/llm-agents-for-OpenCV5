@@ -495,7 +495,7 @@
   "runs.passes": "{images} {images|image|images} × {passes} {passes|pass|passes} ({total} total)",
   "runs.effect.run": "Process all current images and add a run to the history. Outputs matching the plan also create a gallery record.",
   "runs.effect.keep": "Write the tested settings to the draft and process all images. The settings persist after the run starts.",
-  "runs.effect.compare": "Run both configurations on all images and save their comparison. The draft stays unchanged.",
+  "runs.effect.compare": "Run all images with the settings before and after the trial and save the comparison. The draft stays unchanged.",
   "runs.version": "Your draft will also be recorded as a flow version.",
   "runs.stale": "The selection changed. Close this dialog and check the new selection.",
   "runs.begin": "Start run",
@@ -2091,7 +2091,7 @@
   "out.details": "Inspect values",
   "out.missing": "Missing",
   "out.compare": "Compare all",
-  "out.unsaved": "Preview · draft unchanged",
+  "out.unsaved": "After trial · draft unchanged",
   "out.undo": "Restore all saved values",
   "out.experimentReason": "Applied the tested numbers after inspecting the results",
   "out.run": "Run all",
@@ -2166,7 +2166,7 @@
   "logic.areaRange": "Area criterion {range}",
   "logic.show": "Output to inspect",
   "logic.here": "This step",
-  "logic.split": "Show both",
+  "logic.split": "Show before trial alongside",
   "logic.trial": "Trial",
   "logic.threshold": "Try {arg} (0–255)",
   "logic.purpose": "Goal for these images",
@@ -2911,5 +2911,6 @@
   "reply.remaining": "The group buttons affect only pending choices.",
   "reply.partial": "Stopped after {count} decisions. {why}",
   "reply.all.rest": "Apply the rest",
-  "reply.none.rest": "Decline the rest"
+  "reply.none.rest": "Decline the rest",
+  "side.chat.pendingQuestion": "This chat has an unanswered question. Deleting the chat will prevent you from answering it."
 }

@@ -176,6 +176,11 @@ export function reportLabels(data: Report, review: Evaluation | undefined, runs:
     previous: t(previous, { label: recordLabel(baseline?.number) }),
   };
 }
+export function assessmentColor(status?: string | null) {
+  if (status === "verified") return "text-annotated-ink";
+  if (status === "reject" || status === "failed") return "text-failed";
+  return "text-processing-ink";
+}
 
 export function resultStatus(after: Outcome, data: Report, review?: Evaluation) {
   if (

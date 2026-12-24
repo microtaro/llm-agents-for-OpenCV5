@@ -1,3 +1,4 @@
+import { TrialComparison } from "./comparisonLabels";
 import { SignedScale, sharedLimit } from "./SignedScale";
 import { trialImpact } from "./trialImpact";
 import { ViewChoice } from "./DataView";
@@ -230,7 +231,7 @@ export function StepPreview({
       )}
     </>
   );
-  return (
+  const stepView = (
     <BigPicture
       src={step?.file ? flowFileUrl(step.file, 2048) : undefined}
       label={label}
@@ -266,7 +267,7 @@ export function StepPreview({
         <div className="relative flex size-full gap-0.5 bg-slate-600">
           {pair && written && (!mismatch || byIndex) && (
             <ZoomBox
-              label={t("out.before") + " · " + label}
+              label={t("flow.testBefore") + " · " + label}
               onOpen={onClose}
               className="min-w-0 flex-1"
             >
@@ -279,7 +280,7 @@ export function StepPreview({
                 item={written}
                 image={image}
                 large
-                tag={t("out.before")}
+                tag={t("flow.testBefore")}
               />
             </ZoomBox>
           )}
@@ -293,7 +294,7 @@ export function StepPreview({
               item={current}
               image={image}
               large
-              tag={pair ? t("logic.trial") : target && word(target.name)}
+              tag={pair ? t("flow.testAfter") : target && word(target.name)}
               missing={error || look?.refusal || (pending ? "…" : t("out.noStep"))}
             />
           </ZoomBox>
@@ -306,4 +307,5 @@ export function StepPreview({
       ) : undefined}
     </BigPicture>
   );
+  return <TrialComparison value={!!pair}>{stepView}</TrialComparison>;
 }

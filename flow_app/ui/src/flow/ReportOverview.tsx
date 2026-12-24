@@ -17,6 +17,7 @@ import {
   recordLabel,
   reportExample,
   reportLabels,
+  assessmentColor,
   resultStatus,
   summarize,
   type Report,
@@ -168,7 +169,9 @@ export function ReportOverview({
           <div className="report-topline">
             <h2>
               <Icon size={20} />
-              {t(`report.status.${status}`)}
+              <span className={review?.status === status ? assessmentColor(status) : undefined}>
+                {t(`report.status.${status}`)}
+              </span>
             </h2>
             <div className="report-meta">
               <b>{labels.current}</b>

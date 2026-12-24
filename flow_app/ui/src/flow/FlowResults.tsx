@@ -1,3 +1,4 @@
+import { comparisonLabels, TrialComparison } from "./comparisonLabels";
 import { useFlowDraft, useFlowChat } from "@/lib/chatDraft";
 import { ZoomBox } from "@/components/ZoomBox";
 import { useExampleText } from "@/i18n/exampleText";
@@ -633,6 +634,7 @@ export function FlowResults({
   const trial = trialSummary(after, before);
   const written = trialSummary(after);
   const summary = trial ?? word(headline?.reason ?? "");
+  const trialComparison = !!after?.moved?.length && (!after.before || after.before === beforeId);
   const runLabel = (r: Outcome, role?: "report.reference" | "report.target") => {
     if (r.record_number == null) return runName(r);
     const label = [
@@ -645,12 +647,13 @@ export function FlowResults({
     ]
       .filter(Boolean)
       .join(" · ");
-    if (role && after?.moved?.length)
+    if (role && trialComparison)
       return t(role === "report.reference" ? "out.beforeTest" : "out.afterTest", { label });
     return role ? t(role, { label }) : label;
   };
+  const labels = comparisonLabels(trialComparison);
   const title = t(beforeId ? "report.comparison" : "report.open");
-  return (
+  const resultView = (
     <section
       className="flex min-h-[560px] min-w-0 flex-1 flex-col overflow-y-auto bg-surface text-body"
       aria-label={title}
@@ -775,7 +778,7 @@ export function FlowResults({
           }
         >
           <select
-            aria-label={t("out.baseline")}
+            aria-label={trialComparison ? labels.before : t("out.baseline")}
             title={before ? runName(before) : t("out.original")}
             className={choose + " min-[720px]:max-w-60"}
             value={beforeId}
@@ -802,7 +805,7 @@ export function FlowResults({
           </select>
           <ArrowRight size={16} className="text-muted-foreground" />
           <select
-            aria-label={t("out.subject")}
+            aria-label={trialComparison ? labels.after : t("out.subject")}
             title={after ? runName(after) : undefined}
             className={choose + " min-[720px]:max-w-72"}
             value={id}
@@ -1477,14 +1480,16 @@ export function FlowResults({
                           : [
                               !before
                                 ? t("out.original")
-                                : t("out.left") +
+                                : labels.before +
                                   "  " +
                                   (trace
                                     ? (otherRef ?? "") + " " + oldStep?.step?.op
                                     : amount(a, output)),
                               (introduced
                                 ? t("chart.added", { name: word(outputShort(output)) })
-                                : t(before ? "out.right" : trace ? "out.step" : "out.final")) +
+                                : before
+                                  ? labels.after
+                                  : t(trace ? "out.step" : "out.final")) +
                                 "  " +
                                 (trace
                                   ? (stepRef ?? "") + " " + newStep?.step?.op
@@ -1522,8 +1527,8 @@ export function FlowResults({
             )}
             {trace ? (
               <>
-                {before && <ReplayStatus look={oldTrace.data} side={t("out.left")} />}
-                <ReplayStatus look={newTrace.data} side={before ? t("out.right") : undefined} />
+                {before && <ReplayStatus look={oldTrace.data} side={labels.before} />}
+                <ReplayStatus look={newTrace.data} side={before ? labels.after : undefined} />
                 <span className="text-small text-muted-foreground">
                   {t(input ? "trace.inputHint" : before ? "out.traceHint" : "trace.singleHint")}
                 </span>
@@ -1700,6 +1705,7 @@ export function FlowResults({
       )}
     </section>
   );
+  return <TrialComparison value={trialComparison}>{resultView}</TrialComparison>;
 }
 function Raw({
   name,

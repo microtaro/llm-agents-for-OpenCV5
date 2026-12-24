@@ -638,6 +638,7 @@ export interface AgentEvent {
 }
 
 export interface AgentChat {
+  has_question?: boolean;
   id: number;
   created_at: string;
   updated_at: string;

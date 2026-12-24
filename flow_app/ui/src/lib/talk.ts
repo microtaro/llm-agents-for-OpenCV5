@@ -34,6 +34,7 @@ import {
 import { objectsOf, textOf } from "./values";
 
 export interface LookingAt {
+  flow_labels?: string[];
   view?: "gallery" | "flow" | "report" | "history" | "output";
   dataset_id?: string;
   step?: string;
@@ -282,7 +283,7 @@ function kept(preview: Record<string, unknown>): [string, Record<string, number>
 }
 
 export const openQuestion = (lines: AgentEvent[]): AgentEvent | undefined =>
-  lines.filter((e) => e.kind === "question" && !e.closed_at).at(-1);
+  lines.filter((e) => e.kind === "question" && !e.closed_at && !e.data?.superseded).at(-1);
 export function decisionIds(line: AgentEvent) {
   const ids = line.data?.decision_ids ?? line.data?.proposal_ids;
   return Array.isArray(ids)
@@ -394,7 +395,9 @@ export function withdrawnWhy(
 
 export function lookingOf(event: AgentEvent): LookingAt | null {
   const looking = event.data?.looking_at as LookingAt | undefined;
-  return looking && (looking.image_name || looking.stage || looking.flow) ? looking : null;
+  return looking && (looking.image_name || looking.stage || looking.flow || looking.view)
+    ? looking
+    : null;
 }
 
 function messageFields<T extends object>(source: T, keys: (keyof T)[]): Partial<T> {
@@ -416,6 +419,8 @@ export function resendMessage(event: AgentEvent, chat: number | null) {
   const saved = event.data?.looking_at as LookingAt | undefined;
   if (!saved) return message;
   const looking = messageFields(saved, [
+    "view",
+    "flow_labels",
     "dataset_id",
     "stage",
     "screen",
@@ -540,11 +545,14 @@ export function rightWords(
     return [
       f.correct ? t("out.correction") : "",
       view ?? (f.run ? t("out.title") : t("out.flow")),
-      f.selection?.map((item) => word(item.name)).join(" / ") ??
-        f.targets?.map((key) => word(key.replace(/^(result|input|section|edge):/, ""))).join(" / "),
+      looking.flow_labels?.map(word).join(" / ") ||
+        (f.section_name && word(f.section_name)) ||
+        f.selection?.map((item) => word(item.name)).join(" / ") ||
+        f.targets
+          ?.filter((key) => /^(result|input):/.test(key))
+          .map((key) => word(key.slice(key.indexOf(":") + 1)))
+          .join(" / "),
       f.goal_output && word(f.goal_output),
-      f.section_name ? word(f.section_name) : f.section,
-      f.step,
       f.output && word(f.output),
       f.plane != null ? t("planes.number", { n: f.plane + 1 }) : "",
       f.channel != null ? t("channels.index", { n: f.channel + 1 }) : "",

@@ -16,7 +16,8 @@ export function ChatList({
   onOpen: (chat: number) => void;
   onDelete: (chat: number) => void;
 }) {
-  const [asking, setAsking] = useState<AgentChat | null>(null);
+  const [askingId, setAsking] = useState<number | null>(null);
+  const asking = chats.find((chat) => chat.id === askingId);
   const titleOf = (chat: AgentChat) => chat.title ?? t("side.chat.untitled");
   return (
     <section
@@ -45,16 +46,25 @@ export function ChatList({
             variant="link"
             size="small"
             className="text-failed"
-            onClick={() => setAsking(chat)}
+            onClick={() => setAsking(chat.id)}
           >
             {t("side.chat.delete")}
           </Button>
         </div>
       ))}
       <Confirm
-        open={asking !== null}
+        open={!!asking}
         title={asking ? t("side.chat.deleteTitle", { title: titleOf(asking) }) : ""}
-        message={asking ? t("side.chat.deleteBody", { title: titleOf(asking) }) : ""}
+        message={
+          asking
+            ? [
+                asking.has_question ? t("side.chat.pendingQuestion") : "",
+                t("side.chat.deleteBody", { title: titleOf(asking) }),
+              ]
+                .filter(Boolean)
+                .join(" ")
+            : ""
+        }
         confirm={t("side.chat.delete")}
         destructive
         onConfirm={() => {
